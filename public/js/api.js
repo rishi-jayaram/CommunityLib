@@ -133,7 +133,7 @@ export function renderNavbar(activePage) {
     <header class="topbar">
       <div class="topbar-inner">
         <a href="/index.html" class="brand">
-          <span style="font-size:1.5rem">📚</span>
+          <span class="brand-mark" aria-hidden="true">📚</span>
           <span>
             <span class="brand-title">CommunityLib</span>
             <span class="brand-sub">Digital Public Library &amp; Book Exchange</span>
@@ -155,7 +155,7 @@ export function renderNavbar(activePage) {
           ${
             user
               ? `
-                <span style="font-size:0.85rem;color:#e2e8f0;">${escapeHtml(user.name)}</span>
+                <span class="nav-user-name">${escapeHtml(user.name)}</span>
                 <span class="role-badge ${isLibrarian ? 'role-librarian' : 'role-member'}">
                   ${escapeHtml(user.role)}
                 </span>

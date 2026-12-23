@@ -181,15 +181,6 @@ app.put('/api/auth/profile', requireAuth, async (req, res) => {
   if (neighborhood.length > 120 || bio.length > 500) {
     return res.status(400).json({ error: 'Neighborhood must be 120 characters or less and bio 500 characters or less' });
   }
-  if (photoUrl) {
-    try {
-      const parsed = new URL(photoUrl);
-      if (!['http:', 'https:'].includes(parsed.protocol) || photoUrl.length > 2048) throw new Error('invalid');
-    } catch {
-      return res.status(400).json({ error: 'Profile photo must be a valid HTTP or HTTPS image URL' });
-    }
-  }
-
   const duplicate = await db.get('SELECT id FROM users WHERE email = ? AND id <> ?', [email, req.user.id]);
   if (duplicate) return res.status(409).json({ error: 'That email address is already used by another account' });
 

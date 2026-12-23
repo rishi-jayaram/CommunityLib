@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Librarian Dashboard — CommunityLib</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container-page">
+    <section class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Librarian Governance Dashboard</h1>
+        <p class="text-sm text-slate-600">
+          Live community circulation KPIs, immutable audit logs, and CSV export.
+        </p>
+      </div>
+      <button id="exportCsvBtn" type="button" class="btn btn-primary">
+        ⬇ Export Transactions CSV
+      </button>
+    </section>
+
+    <div id="adminAlert" class="alert hidden"></div>
+
+    <div id="adminContent" class="space-y-6 hidden">
+      <!-- KPI Cards -->
+      <section id="kpiGrid" class="kpi-grid"></section>
+
+      <!-- Audit Log Table -->
+      <section class="card">
+        <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-lg font-bold text-slate-900">Audit Trail (Recent 100 Events)</h2>
+          <button id="refreshAdminBtn" type="button" class="btn btn-secondary text-xs">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="auditTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    CommunityLib • VTU 2025 Scheme (1BCP308) — Digital Public Library &amp; Book Exchange System • SDG 4
+  </footer>
+
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

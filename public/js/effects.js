@@ -139,9 +139,82 @@ function initSplitText() {
   });
 }
 
+function initScrollWordReveal() {
+  const targets = document.querySelectorAll(
+    '.wa-hero-copy .wa-h2, .wa-hero-copy p, .wa-purple-band h2, .wa-purple-band .wa-band-sub'
+  );
+  if (!targets.length) return;
+
+  const elements = [];
+  const reduced = reduceMotion();
+  targets.forEach((element) => {
+    const text = (element.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text) return;
+
+    element.setAttribute('aria-label', text);
+    element.classList.add('scroll-word-reveal');
+    element.replaceChildren();
+    const words = [];
+    text.split(/(\s+)/).filter(Boolean).forEach((part) => {
+      if (/^\s+$/.test(part)) {
+        element.appendChild(document.createTextNode(part));
+        return;
+      }
+
+      const word = document.createElement('span');
+      word.className = 'scroll-word-reveal__word';
+      word.setAttribute('aria-hidden', 'true');
+      word.textContent = part;
+      element.appendChild(word);
+      words.push(word);
+    });
+    elements.push({ element, words });
+  });
+
+  if (reduced) {
+    elements.forEach(({ words }) => {
+      words.forEach((word) => {
+        word.style.setProperty('--word-opacity', '1');
+        word.style.setProperty('--word-blur', '0px');
+        word.style.setProperty('--word-rotation', '0deg');
+      });
+    });
+    return;
+  }
+
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    const startAt = viewportHeight * 0.9;
+    const distance = Math.max(viewportHeight * 0.65, 1);
+
+    elements.forEach(({ element, words }) => {
+      const overallProgress = Math.max(0, Math.min(1, (startAt - element.getBoundingClientRect().top) / distance));
+      const totalDuration = 0.8 + Math.max(0, words.length - 1) * 0.05;
+      const elapsed = overallProgress * totalDuration;
+
+      words.forEach((word, index) => {
+        const progress = Math.max(0, Math.min(1, (elapsed - index * 0.05) / 0.8));
+        word.style.setProperty('--word-opacity', String(0.1 + progress * 0.9));
+        word.style.setProperty('--word-blur', `${(1 - progress) * 4}px`);
+        word.style.setProperty('--word-rotation', `${(1 - progress) * 3}deg`);
+      });
+    });
+  };
+
+  const scheduleUpdate = () => {
+    if (!raf) raf = requestAnimationFrame(update);
+  };
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', scheduleUpdate, { passive: true });
+  update();
+}
+
 function initEffects() {
   initScrollReveal();
   initSplitText();
+  initScrollWordReveal();
 }
 
 if (document.readyState === 'loading') {

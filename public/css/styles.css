@@ -2123,3 +2123,21 @@ body .border-slate-200, body .border-slate-300 { border-color: var(--border) !im
   from { opacity: 0; transform: translate3d(0, .72em, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
+
+/* Scroll-scrub word reveal for the catalog hero and community band. */
+.scroll-word-reveal__word {
+  display: inline-block;
+  opacity: var(--word-opacity, .1);
+  filter: blur(var(--word-blur, 4px));
+  transform: rotate(var(--word-rotation, 3deg));
+  transform-origin: center bottom;
+  will-change: opacity, filter, transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-word-reveal__word {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+}

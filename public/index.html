@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catalog — CommunityLib</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container-page">
+    <!-- Hero / Header -->
+    <section class="card p-5 mb-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Community Book Catalog</h1>
+        <p class="text-sm text-slate-600 mt-1">
+          Browse books donated, lent, or offered for exchange across your neighborhood.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="/add-book.html" class="btn btn-primary">+ Donate / List a Book</a>
+        <a href="/my-books.html" class="btn btn-secondary">My Activity</a>
+      </div>
+    </section>
+
+    <!-- Search & Filters -->
+    <section class="card p-4 mb-6 space-y-3">
+      <div class="flex flex-col md:flex-row gap-3">
+        <input
+          id="searchInput"
+          type="search"
+          class="input flex-1"
+          placeholder="Search by title, author, ISBN, or category..."
+        />
+        <select id="categoryFilter" class="select md:w-56">
+          <option value="">All Categories</option>
+          <option value="Academic Textbooks">Academic Textbooks</option>
+          <option value="Literature">Literature</option>
+          <option value="Regional Literature">Regional Literature</option>
+          <option value="Children's Science">Children's Science</option>
+          <option value="Competitive Exam Guides">Competitive Exam Guides</option>
+        </select>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="typeFilterGroup" class="flex flex-wrap gap-2">
+          <button type="button" class="filter-pill active" data-type="">All</button>
+          <button type="button" class="filter-pill" data-type="donate">Donate</button>
+          <button type="button" class="filter-pill" data-type="borrow">Borrow</button>
+          <button type="button" class="filter-pill" data-type="exchange">Exchange</button>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+          <input id="availableOnlyToggle" type="checkbox" class="rounded border-slate-300" />
+          Available Only
+        </label>
+      </div>
+    </section>
+
+    <div id="catalogAlert" class="alert hidden"></div>
+
+    <!-- Books Grid -->
+    <section id="booksGrid" class="book-grid"></section>
+    <p id="emptyState" class="text-center text-slate-500 py-10 hidden">
+      No books match your current search or filter criteria.
+    </p>
+  </main>
+
+  <!-- Request Modal -->
+  <div id="requestModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <h2 id="modalTitle" class="text-lg font-bold text-slate-900">Request Book</h2>
+          <p id="modalBookMeta" class="text-sm text-slate-600"></p>
+        </div>
+        <button id="closeModalBtn" type="button" class="btn btn-secondary text-xs py-1 px-2">✕</button>
+      </div>
+
+      <div id="modalAlert" class="alert hidden"></div>
+
+      <form id="requestForm" class="space-y-4">
+        <div id="exchangeBookField" class="hidden">
+          <label for="offeredBookSelect" class="block text-sm font-semibold text-slate-700 mb-1">
+            Select Your Available Book to Offer in Exchange
+          </label>
+          <select id="offeredBookSelect" class="select"></select>
+          <p id="noExchangeBooksHint" class="text-xs text-amber-700 mt-1 hidden">
+            You do not have any AVAILABLE books listed yet.
+            <a href="/add-book.html" class="underline font-semibold">List a book first</a> to offer an exchange.
+          </p>
+        </div>
+
+        <div>
+          <label for="requestNotes" class="block text-sm font-semibold text-slate-700 mb-1">
+            Note to Owner / Pickup Preference (optional)
+          </label>
+          <textarea
+            id="requestNotes"
+            rows="3"
+            class="textarea"
+            placeholder="e.g. Can pick up from Jayanagar library desk this Saturday."
+          ></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button id="cancelModalBtn" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="submitRequestBtn" type="submit" class="btn btn-primary">Submit Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    CommunityLib • VTU 2025 Scheme (1BCP308) — Digital Public Library &amp; Book Exchange System • SDG 4
+  </footer>
+
+  <script type="module" src="/js/catalog.js"></script>
+</body>
+</html>

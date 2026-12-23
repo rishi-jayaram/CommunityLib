@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 430" fill="none" role="img" aria-label="Friendly 3D-style character with a stack of community books">
+  <defs>
+    <linearGradient id="purpleBook" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8b68ff"/><stop offset="1" stop-color="#633cdc"/>
+    </linearGradient>
+    <linearGradient id="mintBook" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8ef0e6"/><stop offset="1" stop-color="#42c8be"/>
+    </linearGradient>
+    <linearGradient id="lavBook" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1ecff"/><stop offset="1" stop-color="#d9ceff"/>
+    </linearGradient>
+    <linearGradient id="buddy" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#9b7cff"/><stop offset="1" stop-color="#724aee"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1bffd5"/><stop offset="1" stop-color="#75b6ff"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="14" dy="18" stdDeviation="14" flood-color="#4c2ea8" flood-opacity="0.22"/>
+    </filter>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <!-- Soft ground shadow & lavender aura -->
+  <ellipse cx="310" cy="382" rx="220" ry="26" fill="#724aee" opacity="0.12" filter="url(#blur)"/>
+  <circle cx="310" cy="205" r="168" fill="#e4dfff" opacity="0.65"/>
+  <circle cx="495" cy="105" r="46" fill="#d9f6f3" opacity="0.75"/>
+  <circle cx="112" cy="295" r="34" fill="#ffdf6b" opacity="0.45"/>
+
+  <!-- Floating sparkles -->
+  <path d="M96 96l8 22 22 8-22 8-8 22-8-22-22-8 22-8z" fill="#724aee"/>
+  <path d="M520 245l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" fill="#2ad7b8"/>
+  <circle cx="158" cy="66" r="7" fill="#2ad7b8"/>
+  <circle cx="540" cy="168" r="9" fill="#724aee" opacity="0.7"/>
+  <circle cx="72" cy="205" r="6" fill="#ff8655"/>
+
+  <!-- Bottom lavender book -->
+  <g filter="url(#soft)" transform="rotate(-4 310 330)">
+    <path d="M126 308h360c14 0 24 10 24 24v34c0 14-10 24-24 24H126c-14 0-24-10-24-24v-34c0-14 10-24 24-24z" fill="url(#lavBook)" stroke="#724aee" stroke-width="4"/>
+    <path d="M126 308h360c14 0 24 10 24 24v10H102v-10c0-14 10-24 24-24z" fill="#ffffff" opacity="0.55"/>
+    <rect x="126" y="332" width="360" height="6" rx="3" fill="#724aee" opacity="0.22"/>
+    <circle cx="470" cy="360" r="11" fill="#724aee" opacity="0.35"/>
+  </g>
+
+  <!-- Middle mint book -->
+  <g filter="url(#soft)" transform="rotate(5 310 276)">
+    <path d="M148 248h334c14 0 24 10 24 24v28c0 14-10 24-24 24H148c-14 0-24-10-24-24v-28c0-14 10-24 24-24z" fill="url(#mintBook)" stroke="#2b9f97" stroke-width="4"/>
+    <path d="M148 248h334c14 0 24 10 24 24v8H124v-8c0-14 10-24 24-24z" fill="#ffffff" opacity="0.35"/>
+    <rect x="160" y="278" width="170" height="7" rx="3.5" fill="#ffffff" opacity="0.65"/>
+    <rect x="160" y="292" width="112" height="6" rx="3" fill="#ffffff" opacity="0.45"/>
+  </g>
+
+  <!-- Top violet book -->
+  <g filter="url(#soft)" transform="rotate(-3 310 222)">
+    <path d="M170 190h296c14 0 24 10 24 24v26c0 14-10 24-24 24H170c-14 0-24-10-24-24v-26c0-14 10-24 24-24z" fill="url(#purpleBook)" stroke="#5330c4" stroke-width="4"/>
+    <path d="M170 190h296c14 0 24 10 24 24v7H146v-7c0-14 10-24 24-24z" fill="#ffffff" opacity="0.18"/>
+    <rect x="184" y="218" width="150" height="7" rx="3.5" fill="#ffffff" opacity="0.7"/>
+    <rect x="184" y="232" width="96" height="6" rx="3" fill="#ffffff" opacity="0.45"/>
+    <path d="M430 212l7 16 17 6-17 6-7 16-7-16-16-6 16-6z" fill="#ffdf6b"/>
+  </g>
+
+  <!-- Friendly round book buddy peeking over the stack -->
+  <g filter="url(#soft)">
+    <path d="M236 178c-22-26-18-64 10-78 20-10 34-2 40 14" fill="url(#buddy)" stroke="#5330c4" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="310" cy="122" r="68" fill="url(#buddy)" stroke="#5330c4" stroke-width="4"/>
+    <ellipse cx="288" cy="98" rx="22" ry="12" transform="rotate(-24 288 98)" fill="#ffffff" opacity="0.28"/>
+    <!-- Eyes -->
+    <ellipse cx="285" cy="122" rx="10" ry="13" fill="#ffffff"/>
+    <ellipse cx="335" cy="122" rx="10" ry="13" fill="#ffffff"/>
+    <circle cx="288" cy="125" r="5" fill="#12082e"/>
+    <circle cx="338" cy="125" r="5" fill="#12082e"/>
+    <circle cx="290" cy="122" r="2" fill="#ffffff"/>
+    <circle cx="340" cy="122" r="2" fill="#ffffff"/>
+    <!-- Rosy cheeks -->
+    <ellipse cx="264" cy="140" rx="9" ry="5" fill="#ff9ebb" opacity="0.75"/>
+    <ellipse cx="356" cy="140" rx="9" ry="5" fill="#ff9ebb" opacity="0.75"/>
+    <!-- Smile -->
+    <path d="M293 150c7 9 27 9 34 0" stroke="#12082e" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- Little arms hugging the book -->
+    <path d="M250 167c-12 8-18 20-14 30" stroke="#5330c4" stroke-width="14" stroke-linecap="round"/>
+    <path d="M370 167c12 8 18 20 14 30" stroke="#5330c4" stroke-width="14" stroke-linecap="round"/>
+  </g>
+
+  <!-- Gradient ribbon like the reference site -->
+  <rect x="262" y="46" width="96" height="18" rx="9" fill="url(#sky)" stroke="#724aee" stroke-width="3" transform="rotate(-8 310 55)"/>
+  <circle cx="404" cy="86" r="15" fill="#76d7d4" stroke="#724aee" stroke-width="3"/>
+  <path d="M398 86l4 4 8-9" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Catalog — CommunityLib</title>
+  <title>Catalog â€” CommunityLib</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
@@ -11,22 +14,40 @@
   <div id="navbar"></div>
 
   <main class="container-page">
-    <!-- Hero / Header -->
-    <section class="card card-hero rb-reveal p-5 mb-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-bold gradient-text">Community Book Catalog</h1>
-        <p class="text-sm text-slate-600 mt-1">
-          Browse books donated, lent, or offered for exchange across your neighborhood.
-        </p>
+    <!-- Playful hero inspired by people.wannathis.one -->
+    <section class="wa-hero rb-reveal">
+      <div class="wa-hero-top">
+        <span class="wa-eyebrow">âœ¨ Digital Public Library &amp; Book Exchange</span>
+        <h1 class="wa-display">Community<span>Lib</span></h1>
+        <p class="wa-hero-caption">Share, borrow, and swap books with your neighborhood â€” free, friendly, and always open.</p>
+        <span class="wa-sticker wa-sticker--1" aria-hidden="true">ðŸ˜Š</span>
+        <span class="wa-sticker wa-sticker--2" aria-hidden="true">ðŸ“š</span>
+        <span class="wa-sticker wa-sticker--3" aria-hidden="true">âœ¨</span>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <a href="/add-book.html" class="btn btn-primary">+ Donate / List a Book</a>
-        <a href="/my-books.html" class="btn btn-secondary">My Activity</a>
+
+      <div class="wa-gradient-bar" aria-hidden="true"></div>
+
+      <div class="wa-hero-body">
+        <div class="wa-hero-copy">
+          <span class="wa-tag">VTU 1BCP308 Â· CIE / SEE Â· SDG 4</span>
+          <h2 class="wa-h2">A happy little library for every book lover.</h2>
+          <p>
+            Donate a book for free, lend one to a neighbor, or swap stories with another member.
+            Every request and return is tracked safely in the community ledger.
+          </p>
+          <div class="flex flex-wrap gap-2 mt-5">
+            <a href="/add-book.html" class="btn btn-primary">+ Donate / List a Book</a>
+            <a href="/my-books.html" class="btn btn-secondary">My Activity</a>
+          </div>
+        </div>
+        <div class="wa-hero-art">
+          <img src="/assets/hero-books.svg" alt="Friendly 3D-style character with a stack of community books" />
+        </div>
       </div>
     </section>
 
     <!-- Search & Filters -->
-    <section class="card p-4 mb-6 space-y-3">
+    <section class="card p-5 mt-8 mb-6 space-y-3">
       <div class="flex flex-col md:flex-row gap-3">
         <input
           id="searchInput"
@@ -52,7 +73,7 @@
           <button type="button" class="filter-pill" data-type="exchange">Exchange</button>
         </div>
 
-        <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+        <label class="inline-flex items-center gap-2 text-sm font-medium cursor-pointer" style="color:rgba(0,0,0,.65)">
           <input id="availableOnlyToggle" type="checkbox" class="rounded border-slate-300" />
           Available Only
         </label>
@@ -63,10 +84,56 @@
 
     <!-- Books Grid -->
     <section id="booksGrid" class="book-grid"></section>
-    <div id="emptyState" class="text-center text-slate-500 py-10 hidden">
+    <div id="emptyState" class="text-center py-10 hidden" style="color:var(--muted)">
       <p>No books match your current search or filter criteria.</p>
       <button id="clearFiltersBtn" type="button" class="btn btn-secondary mt-3 text-xs">Clear Filters</button>
     </div>
+
+    <!-- Purple full-bleed band: how the community library works -->
+    <section class="wa-purple-band">
+      <div class="wa-band-inner">
+        <span class="wa-eyebrow" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)">ðŸ’œ How it works</span>
+        <h2 class="mt-4">Good books deserve good company.</h2>
+        <p class="wa-band-sub">Three simple steps to keep stories moving across your neighborhood.</p>
+
+        <div class="wa-steps">
+          <div class="wa-step">
+            <div class="wa-step-num">01.</div>
+            <h3>Discover</h3>
+            <p>Browse the catalog by category, listing type, or availability and find your next favorite read.</p>
+          </div>
+          <div class="wa-step">
+            <div class="wa-step-num">02.</div>
+            <h3>Connect</h3>
+            <p>Claim a free donation, request a borrow, or offer one of your own books in an exchange.</p>
+          </div>
+          <div class="wa-step">
+            <div class="wa-step-num">03.</div>
+            <h3>Share &amp; Return</h3>
+            <p>Owners approve requests, inspect returned condition, and keep the community shelf fresh.</p>
+          </div>
+        </div>
+
+        <div class="wa-cta-row">
+          <div class="wa-cta-card wa-cta-card--violet">
+            <div>
+              <span style="font-size:2rem" aria-hidden="true">ðŸ“–</span>
+              <h3>Got a book to share?</h3>
+              <p>List it in under a minute and make someone's day.</p>
+            </div>
+            <a href="/add-book.html" class="btn">+ List a Book</a>
+          </div>
+          <div class="wa-cta-card wa-cta-card--mint">
+            <div>
+              <span style="font-size:2rem" aria-hidden="true">âœ¨</span>
+              <h3>Track every move</h3>
+              <p>Review requests, loans, and audit history in one friendly place.</p>
+            </div>
+            <a href="/my-books.html" class="btn">My Activity</a>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Request Modal -->
@@ -74,28 +141,28 @@
     <div class="modal-box">
       <div class="flex items-start justify-between gap-2 mb-3">
         <div>
-          <h2 id="modalTitle" class="text-lg font-bold text-slate-900">Request Book</h2>
-          <p id="modalBookMeta" class="text-sm text-slate-600"></p>
+          <h2 id="modalTitle" class="text-lg font-bold">Request Book</h2>
+          <p id="modalBookMeta" class="text-sm" style="color:var(--muted)"></p>
         </div>
-        <button id="closeModalBtn" type="button" class="btn btn-secondary text-xs py-1 px-2">✕</button>
+        <button id="closeModalBtn" type="button" class="btn btn-secondary text-xs py-1 px-2">âœ•</button>
       </div>
 
       <div id="modalAlert" class="alert hidden"></div>
 
       <form id="requestForm" class="space-y-4">
         <div id="exchangeBookField" class="hidden">
-          <label for="offeredBookSelect" class="block text-sm font-semibold text-slate-700 mb-1">
+          <label for="offeredBookSelect" class="block text-sm font-semibold mb-1">
             Select Your Available Book to Offer in Exchange
           </label>
           <select id="offeredBookSelect" class="select"></select>
-          <p id="noExchangeBooksHint" class="text-xs text-amber-700 mt-1 hidden">
+          <p id="noExchangeBooksHint" class="text-xs mt-1 hidden" style="color:#9a6700">
             You do not have any AVAILABLE books listed yet.
             <a href="/add-book.html" class="underline font-semibold">List a book first</a> to offer an exchange.
           </p>
         </div>
 
         <div>
-          <label for="requestNotes" class="block text-sm font-semibold text-slate-700 mb-1">
+          <label for="requestNotes" class="block text-sm font-semibold mb-1">
             Note to Owner / Pickup Preference (optional)
           </label>
           <textarea
@@ -115,10 +182,22 @@
   </div>
 
   <footer class="site-footer">
-    CommunityLib • VTU 2025 Scheme (1BCP308) — Digital Public Library &amp; Book Exchange System • SDG 4
+    <div class="site-footer-inner">
+      <a href="/index.html" class="site-footer-brand">CommunityLib ðŸ“š</a>
+      <div class="site-footer-links">
+        <a href="/index.html">Catalog</a>
+        <a href="/add-book.html">Donate / List Book</a>
+        <a href="/my-books.html">My Activity</a>
+        <a href="/login.html">Sign In</a>
+      </div>
+      <div class="site-footer-note">
+        CommunityLib â€¢ VTU 2025 Scheme (1BCP308) â€” Digital Public Library &amp; Book Exchange System â€¢ SDG 4
+      </div>
+    </div>
   </footer>
 
   <script type="module" src="/js/effects.js"></script>
   <script type="module" src="/js/catalog.js"></script>
 </body>
 </html>
+

@@ -24,8 +24,8 @@ A full-stack, non-commercial web application enabling schools and neighborhoods 
   * **Local Demo Mode:** SQLite (`better-sqlite3`, `library.db`) — zero external setup
   * **Cloud Production Mode:** PostgreSQL (`pg` + Neon / Render) — enabled automatically when `DATABASE_URL` is set
 * **Authentication & Security (`middleware/auth.js`):** `bcryptjs` (salt rounds = 10), `jsonwebtoken` (8h JWT), `helmet`, `express-rate-limit` on `/api/auth/*`, `cors`, parameterized SQL queries, and RBAC (`member` / `librarian`)
-* **UI Motion Layer (`public/js/effects.js`, `public/css/styles.css`):** Vanilla CSS/JS adaptations inspired by [React Bits](https://github.com/DavidHDev/react-bits) — Aurora background, SpotlightCard glow, ShineBorder, GradientText, ClickSpark, Noise grain, BlurText reveals, plus toast notifications and skeleton loaders. No React build step; honors `prefers-reduced-motion`.
-* **Frontend (`public/`):** Responsive HTML5, Tailwind CSS, offline-safe custom CSS (`public/css/styles.css`), and Vanilla JS ES modules
+* **UI Theme & Motion (`public/css/styles.css`, `public/js/effects.js`, `public/assets/hero-books.svg`):** Playful violet/mint visual language inspired by [people.wannathis.one](https://people.wannathis.one/) — Outfit circular typography, oversized tight headlines, mint-to-sky gradient ribbons, 20px rounded cards, 100px pill buttons, and an original friendly 3D-style SVG illustration — combined with vanilla CSS/JS motion effects inspired by [React Bits](https://github.com/DavidHDev/react-bits) (Aurora glow, SpotlightCard hover, GradientText, ClickSpark, BlurText reveals), toast notifications, and skeleton loaders. No React build step; honors `prefers-reduced-motion`.
+* **Frontend (`public/`):** Responsive HTML5, Tailwind CSS, custom CSS (`public/css/styles.css`), and Vanilla JS ES modules
 
 ---
 
@@ -122,7 +122,8 @@ AVAILABLE ──(request)──► REQUESTED ──(approve borrow)──► ACT
 │   ├── admin.html          # Librarian dashboard, audit trail & CSV export
 │   ├── login.html          # Sign in / register with demo credential helper
 │   ├── css/styles.css      # Offline-safe styling
-│   └── js/                 # API client, page scripts & React Bits-inspired effects.js
+│   ├── js/                 # API client, page scripts & motion effects.js
+│   └── assets/             # Friendly 3D-style hero illustration (SVG)
 ├── render.yaml             # Render Web Service Blueprint
 ├── .env.example            # Environment variable template
 ├── server.js               # Express entry point & REST API

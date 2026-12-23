@@ -3,37 +3,42 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Donate / List Book — CommunityLib</title>
+  <title>Donate / List Book â€” CommunityLib</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
   <div id="navbar"></div>
 
-  <main class="container-page" style="max-width: 720px;">
-    <section class="card p-6">
-      <h1 class="text-2xl font-bold gradient-text rb-reveal">Donate or List a Book</h1>
-      <p class="text-sm text-slate-600 mt-1 mb-5">
-        Share a book with the community for free donation, lending, or book-for-book exchange.
-      </p>
+  <main class="container-page" style="max-width: 820px;">
+    <section class="wa-page-hero rb-reveal">
+      <span class="wa-eyebrow">ðŸ“š Share the joy of reading</span>
+      <h1 class="wa-h2 mt-3 gradient-text">Donate or List a Book</h1>
+      <p>Share a book with the community for free donation, lending, or book-for-book exchange.</p>
+      <div class="wa-gradient-bar" aria-hidden="true"></div>
+    </section>
 
+    <section class="card p-6 md:p-8">
       <div id="addBookAlert" class="alert hidden"></div>
 
       <form id="addBookForm" class="space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label for="bookTitle" class="block text-sm font-semibold text-slate-700 mb-1">Book Title *</label>
+            <label for="bookTitle" class="block text-sm font-semibold mb-1">Book Title *</label>
             <input id="bookTitle" type="text" required class="input" placeholder="e.g. Clean Architecture" />
           </div>
           <div>
-            <label for="bookAuthor" class="block text-sm font-semibold text-slate-700 mb-1">Author *</label>
+            <label for="bookAuthor" class="block text-sm font-semibold mb-1">Author *</label>
             <input id="bookAuthor" type="text" required class="input" placeholder="e.g. Robert C. Martin" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label for="bookCategory" class="block text-sm font-semibold text-slate-700 mb-1">Category *</label>
+            <label for="bookCategory" class="block text-sm font-semibold mb-1">Category *</label>
             <select id="bookCategory" required class="select">
               <option value="Academic Textbooks">Academic Textbooks</option>
               <option value="Literature">Literature</option>
@@ -44,14 +49,14 @@
             </select>
           </div>
           <div>
-            <label for="bookIsbn" class="block text-sm font-semibold text-slate-700 mb-1">ISBN (optional)</label>
+            <label for="bookIsbn" class="block text-sm font-semibold mb-1">ISBN (optional)</label>
             <input id="bookIsbn" type="text" class="input" placeholder="e.g. 978-0134494166" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label for="bookCondition" class="block text-sm font-semibold text-slate-700 mb-1">Condition *</label>
+            <label for="bookCondition" class="block text-sm font-semibold mb-1">Condition *</label>
             <select id="bookCondition" required class="select">
               <option value="New">New</option>
               <option value="Good" selected>Good</option>
@@ -60,7 +65,7 @@
             </select>
           </div>
           <div>
-            <label for="bookListingType" class="block text-sm font-semibold text-slate-700 mb-1">Listing Type *</label>
+            <label for="bookListingType" class="block text-sm font-semibold mb-1">Listing Type *</label>
             <select id="bookListingType" required class="select">
               <option value="donate">Donate (Free to Claim)</option>
               <option value="borrow">Borrow (Lending with Return)</option>
@@ -70,7 +75,7 @@
         </div>
 
         <div>
-          <label for="bookDescription" class="block text-sm font-semibold text-slate-700 mb-1">Description &amp; Notes</label>
+          <label for="bookDescription" class="block text-sm font-semibold mb-1">Description &amp; Notes</label>
           <textarea
             id="bookDescription"
             rows="3"
@@ -88,10 +93,21 @@
   </main>
 
   <footer class="site-footer">
-    CommunityLib • VTU 2025 Scheme (1BCP308) — Digital Public Library &amp; Book Exchange System • SDG 4
+    <div class="site-footer-inner">
+      <a href="/index.html" class="site-footer-brand">CommunityLib ðŸ“š</a>
+      <div class="site-footer-links">
+        <a href="/index.html">Catalog</a>
+        <a href="/add-book.html">Donate / List Book</a>
+        <a href="/my-books.html">My Activity</a>
+      </div>
+      <div class="site-footer-note">
+        CommunityLib â€¢ VTU 2025 Scheme (1BCP308) â€” Digital Public Library &amp; Book Exchange System â€¢ SDG 4
+      </div>
+    </div>
   </footer>
 
   <script type="module" src="/js/effects.js"></script>
   <script type="module" src="/js/add-book.js"></script>
 </body>
 </html>
+

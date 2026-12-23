@@ -3,18 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In / Register — CommunityLib</title>
+  <title>Sign In / Register â€” CommunityLib</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
   <div id="navbar"></div>
 
-  <main class="container-page" style="max-width: 920px;">
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start mt-4">
+  <main class="container-page" style="max-width: 980px;">
+    <section class="wa-page-hero rb-reveal">
+      <span class="wa-eyebrow">ðŸ‘‹ Welcome to the neighborhood shelf</span>
+      <h1 class="wa-display" style="font-size:clamp(3.6rem,11vw,9rem)">Hello<span>!</span></h1>
+      <p class="wa-hero-caption">Sign in to donate, borrow, and exchange books with your community.</p>
+      <div class="wa-gradient-bar" aria-hidden="true"></div>
+    </section>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
       <!-- Auth Form Card -->
       <section class="card p-6">
-        <div style="display:flex; border-bottom:1px solid #e2e8f0; margin-bottom:1.25rem;">
+        <div style="display:flex; border-bottom:1px solid var(--border); margin-bottom:1.25rem;">
           <button id="tabLogin" type="button" class="tab-btn active">Sign In</button>
           <button id="tabRegister" type="button" class="tab-btn">Create Account</button>
         </div>
@@ -24,11 +34,11 @@
         <!-- Login Form -->
         <form id="loginForm" class="space-y-4">
           <div>
-            <label for="loginEmail" class="block text-sm font-semibold text-slate-700 mb-1">Email</label>
+            <label for="loginEmail" class="block text-sm font-semibold mb-1">Email</label>
             <input id="loginEmail" type="email" required class="input" placeholder="you@communitylib.local" />
           </div>
           <div>
-            <label for="loginPassword" class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+            <label for="loginPassword" class="block text-sm font-semibold mb-1">Password</label>
             <input id="loginPassword" type="password" required class="input" placeholder="Enter your password" />
           </div>
           <button type="submit" class="btn btn-primary w-full">Sign In</button>
@@ -37,19 +47,19 @@
         <!-- Register Form -->
         <form id="registerForm" class="space-y-4 hidden">
           <div>
-            <label for="regName" class="block text-sm font-semibold text-slate-700 mb-1">Full Name</label>
+            <label for="regName" class="block text-sm font-semibold mb-1">Full Name</label>
             <input id="regName" type="text" required minlength="2" class="input" placeholder="e.g. Kavya Reddy" />
           </div>
           <div>
-            <label for="regEmail" class="block text-sm font-semibold text-slate-700 mb-1">Email</label>
+            <label for="regEmail" class="block text-sm font-semibold mb-1">Email</label>
             <input id="regEmail" type="email" required class="input" placeholder="kavya@example.com" />
           </div>
           <div>
-            <label for="regNeighborhood" class="block text-sm font-semibold text-slate-700 mb-1">Neighborhood / School Ward</label>
+            <label for="regNeighborhood" class="block text-sm font-semibold mb-1">Neighborhood / School Ward</label>
             <input id="regNeighborhood" type="text" class="input" placeholder="e.g. Jayanagar / Basavanagudi" />
           </div>
           <div>
-            <label for="regPassword" class="block text-sm font-semibold text-slate-700 mb-1">Password (min 6 chars)</label>
+            <label for="regPassword" class="block text-sm font-semibold mb-1">Password (min 6 chars)</label>
             <input id="regPassword" type="password" required minlength="6" class="input" placeholder="Create a password" />
           </div>
           <button type="submit" class="btn btn-primary w-full">Create Member Account</button>
@@ -57,19 +67,19 @@
       </section>
 
       <!-- Demo Credentials Helper Card -->
-      <aside class="card p-6 bg-slate-50">
+      <aside class="card p-6" style="background:var(--primary-wash);">
         <h2 class="text-lg font-bold gradient-text mb-2">Demo Accounts (CIE / SEE Review)</h2>
-        <p class="text-sm text-slate-600 mb-4">
+        <p class="text-sm mb-4" style="color:var(--muted)">
           Use these pre-seeded community accounts to test both Member and Librarian workflows locally:
         </p>
 
         <div class="space-y-3">
-          <div class="demo-card p-3 bg-white border border-slate-200 rounded-lg">
+          <div class="demo-card p-3 bg-white border rounded-xl" style="border-color:var(--border)">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="font-semibold text-sm text-slate-900">Librarian Account</span>
+              <span class="font-semibold text-sm">Librarian Account</span>
               <span class="role-badge role-librarian">librarian</span>
             </div>
-            <div class="text-xs text-slate-600">
+            <div class="text-xs" style="color:var(--muted)">
               Email: <code>librarian@communitylib.local</code><br />
               Password: <code>Lib@2026</code>
             </div>
@@ -78,12 +88,12 @@
             </button>
           </div>
 
-          <div class="demo-card p-3 bg-white border border-slate-200 rounded-lg">
+          <div class="demo-card p-3 bg-white border rounded-xl" style="border-color:var(--border)">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="font-semibold text-sm text-slate-900">Member 1 — Arjun Sharma</span>
+              <span class="font-semibold text-sm">Member 1 â€” Arjun Sharma</span>
               <span class="role-badge role-member">member</span>
             </div>
-            <div class="text-xs text-slate-600">
+            <div class="text-xs" style="color:var(--muted)">
               Email: <code>arjun@communitylib.local</code><br />
               Password: <code>Member@2026</code>
             </div>
@@ -92,12 +102,12 @@
             </button>
           </div>
 
-          <div class="demo-card p-3 bg-white border border-slate-200 rounded-lg">
+          <div class="demo-card p-3 bg-white border rounded-xl" style="border-color:var(--border)">
             <div class="flex items-center justify-between gap-2 mb-1">
-              <span class="font-semibold text-sm text-slate-900">Member 2 — Priya Nair</span>
+              <span class="font-semibold text-sm">Member 2 â€” Priya Nair</span>
               <span class="role-badge role-member">member</span>
             </div>
-            <div class="text-xs text-slate-600">
+            <div class="text-xs" style="color:var(--muted)">
               Email: <code>priya@communitylib.local</code><br />
               Password: <code>Member@2026</code>
             </div>
@@ -111,10 +121,21 @@
   </main>
 
   <footer class="site-footer">
-    CommunityLib • VTU 2025 Scheme (1BCP308) — Digital Public Library &amp; Book Exchange System • SDG 4
+    <div class="site-footer-inner">
+      <a href="/index.html" class="site-footer-brand">CommunityLib ðŸ“š</a>
+      <div class="site-footer-links">
+        <a href="/index.html">Catalog</a>
+        <a href="/add-book.html">Donate / List Book</a>
+        <a href="/my-books.html">My Activity</a>
+      </div>
+      <div class="site-footer-note">
+        CommunityLib â€¢ VTU 2025 Scheme (1BCP308) â€” Digital Public Library &amp; Book Exchange System â€¢ SDG 4
+      </div>
+    </div>
   </footer>
 
   <script type="module" src="/js/effects.js"></script>
   <script type="module" src="/js/login.js"></script>
 </body>
 </html>
+

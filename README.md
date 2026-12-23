@@ -8,6 +8,15 @@ A full-stack, non-commercial web application enabling schools and neighborhoods 
 
 ---
 
+## Live Deployment
+
+* **Live App:** https://community-lib-1bcp308.onrender.com
+* **Health Check:** https://community-lib-1bcp308.onrender.com/api/health (reports `postgresql` database status)
+* **GitHub Repository:** https://github.com/rishi-jayaram/community-lib-1bcp308
+* **Database:** Neon PostgreSQL (`community-lib-1bcp308`, `community_lib` database, `aws-us-east-1`) — demo users, books, transactions, and audit logs persist across restarts and redeploys.
+
+---
+
 ## Tech Stack
 
 * **Backend:** Node.js, Express 5 (`server.js`)
@@ -46,6 +55,7 @@ rm -f library.db && npm run seed
      * `DATABASE_URL` = your Neon connection string
      * `JWT_SECRET` = auto-generated or a long random string
    * Render runs `npm install` and `node server.js`, auto-creates all tables (`db/schema.pg.sql`), seeds demo accounts idempotently, and monitors `/api/health`.
+   * Current live service: `community-lib-1bcp308` (Free plan, `virginia` region, branch `main`, auto-deploy on commit); use the **pooled** Neon connection string for `DATABASE_URL` and let Render generate `JWT_SECRET`.
 
 ---
 

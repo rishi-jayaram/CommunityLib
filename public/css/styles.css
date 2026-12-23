@@ -2148,8 +2148,10 @@ body .border-slate-200, body .border-slate-300 { border-color: var(--border) !im
 }
 .scrambled-text__char {
   display: inline-block;
-  transform: translateY(var(--scramble-lift, 0px));
-  transition: transform var(--scramble-trail, 140ms) cubic-bezier(.2,.75,.2,1);
+  transform: translate3d(0, var(--scramble-lift, 0px), 0) scale(var(--scramble-scale, 1));
+  transform-origin: center bottom;
+  transition: transform 220ms cubic-bezier(.2,.75,.2,1);
+  transition-delay: var(--scramble-delay, 0ms);
   will-change: transform;
 }
 .scrambled-text__glyph {

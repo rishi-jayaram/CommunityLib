@@ -274,15 +274,31 @@ function initScrambledText() {
     const updateLift = () => {
       frame = 0;
       if (!pointer) return;
-      chars.forEach((item) => {
+      let nearestIndex = 0;
+      let nearestDistance = Infinity;
+      chars.forEach((item, index) => {
+        const rect = item.wrapper.getBoundingClientRect();
+        const distance = Math.hypot(
+          rect.left + rect.width / 2 - pointer.x,
+          rect.top + rect.height / 2 - pointer.y
+        );
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestIndex = index;
+        }
+      });
+      chars.forEach((item, index) => {
         const rect = item.wrapper.getBoundingClientRect();
         const dx = rect.left + rect.width / 2 - pointer.x;
         const dy = rect.top + rect.height / 2 - pointer.y;
         const distance = Math.hypot(dx, dy);
         const proximity = Math.max(0, 1 - distance / config.radius);
+        const lift = proximity * config.strength * 18;
+        item.wrapper.style.setProperty('--scramble-lift', `${(-lift).toFixed(1)}px`);
+        item.wrapper.style.setProperty('--scramble-scale', String(1 + proximity * 0.045));
         item.wrapper.style.setProperty(
-          '--scramble-lift',
-          `${(-proximity * config.strength * 5).toFixed(1)}px`
+          '--scramble-delay',
+          `${Math.abs(index - nearestIndex) * config.trail * 12}ms`
         );
 
         const now = performance.now();
@@ -303,7 +319,11 @@ function initScrambledText() {
     }, { passive: true });
     heading.addEventListener('pointerleave', () => {
       pointer = null;
-      chars.forEach((item) => item.wrapper.style.setProperty('--scramble-lift', '0px'));
+      chars.forEach((item) => {
+        item.wrapper.style.setProperty('--scramble-lift', '0px');
+        item.wrapper.style.setProperty('--scramble-scale', '1');
+        item.wrapper.style.setProperty('--scramble-delay', '0ms');
+      });
     }, { passive: true });
 
     // clickBurst: briefly scramble and lift nearby glyphs from the click point.
@@ -314,11 +334,16 @@ function initScrambledText() {
         if (distance > config.radius) return;
         const proximity = 1 - distance / config.radius;
         item.glyph.textContent = randomGlyph();
-        item.wrapper.style.setProperty('--scramble-lift', `${(-proximity * config.strength * 7).toFixed(1)}px`);
+        item.wrapper.style.setProperty('--scramble-lift', `${(-proximity * config.strength * 24).toFixed(1)}px`);
+        item.wrapper.style.setProperty('--scramble-scale', String(1 + proximity * 0.08));
+        item.wrapper.style.setProperty('--scramble-delay', `${distance * config.trail * 0.35}ms`);
         window.clearTimeout(item.restoreTimer);
         item.restoreTimer = window.setTimeout(() => {
           item.glyph.textContent = item.original;
-          if (!pointer) item.wrapper.style.setProperty('--scramble-lift', '0px');
+          if (!pointer) {
+            item.wrapper.style.setProperty('--scramble-lift', '0px');
+            item.wrapper.style.setProperty('--scramble-scale', '1');
+          }
         }, 220);
       });
     });

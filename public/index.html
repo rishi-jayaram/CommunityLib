@@ -15,7 +15,7 @@
   <title>Catalog — CommunityLib</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
@@ -23,15 +23,11 @@
   <div id="navbar"></div>
 
   <main class="container-page">
-    <!-- Playful hero inspired by people.wannathis.one -->
+    <!-- Editorial catalog hero -->
     <section id="pageHero" class="wa-hero rb-reveal">
       <div class="wa-hero-top">
-        <span class="wa-eyebrow">Digital Public Library &amp; Book Exchange</span>
         <h1 class="wa-display">Community<span>Lib</span></h1>
-        <p class="wa-hero-caption">Share, borrow, and swap books with your neighborhood — free, friendly, and always open.</p>
       </div>
-
-      <div class="wa-gradient-bar" aria-hidden="true"></div>
 
       <div class="wa-hero-body">
         <div class="wa-hero-copy">
@@ -44,9 +40,6 @@
             <a href="/add-book.html" class="btn btn-primary">+ Donate / List a Book</a>
             <a href="/my-books.html" class="btn btn-secondary">My Activity</a>
           </div>
-        </div>
-        <div class="wa-hero-art">
-          <img src="/assets/hero-books.svg" alt="Illustration of a stack of books shared by the community" />
         </div>
       </div>
     </section>
@@ -78,7 +71,7 @@
           <button type="button" class="filter-pill" data-type="exchange">Exchange</button>
         </div>
 
-        <label class="inline-flex items-center gap-2 text-sm font-medium cursor-pointer" style="color:rgba(0,0,0,.65)">
+        <label class="availability-filter inline-flex items-center gap-2 text-sm font-medium cursor-pointer">
           <input id="availableOnlyToggle" type="checkbox" class="rounded border-slate-300" />
           Available Only
         </label>
@@ -87,6 +80,17 @@
 
     <div id="catalogAlert" class="alert hidden"></div>
 
+    <div class="editorial-marquee" aria-label="Read, share, return">
+      <div class="editorial-marquee-track" aria-hidden="true">
+        <span>Read together</span><span class="marquee-dot">✳</span>
+        <span>Share a story</span><span class="marquee-dot">✳</span>
+        <span>Keep books moving</span><span class="marquee-dot">✳</span>
+        <span>Read together</span><span class="marquee-dot">✳</span>
+        <span>Share a story</span><span class="marquee-dot">✳</span>
+        <span>Keep books moving</span><span class="marquee-dot">✳</span>
+      </div>
+    </div>
+
     <!-- Books Grid -->
     <section id="booksGrid" class="book-grid"></section>
     <div id="emptyState" class="text-center py-10 hidden" style="color:var(--muted)">
@@ -94,11 +98,10 @@
       <button id="clearFiltersBtn" type="button" class="btn btn-secondary mt-3 text-xs">Clear Filters</button>
     </div>
 
-    <!-- Purple full-bleed band: how the community library works -->
+    <!-- Community library details -->
     <section class="wa-purple-band">
       <div class="wa-band-inner">
-        <span class="wa-eyebrow" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)">How it works</span>
-        <h2 class="mt-4">Good books deserve good company.</h2>
+        <h2>Good books deserve good company.</h2>
         <p class="wa-band-sub">Three simple steps to keep stories moving across your neighborhood.</p>
 
         <div class="wa-steps">

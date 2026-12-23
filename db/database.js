@@ -88,7 +88,6 @@ if (isPostgres) {
     const schemaSql = fs.readFileSync(SCHEMA_PG_PATH, 'utf8');
     await pool.query(schemaSql);
     await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS bio TEXT');
-    await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_photo_url TEXT');
   };
 } else {
   const Database = require('better-sqlite3');
@@ -151,7 +150,6 @@ if (isPostgres) {
     sqlite.exec(schemaSql);
     const userColumns = new Set(sqlite.prepare('PRAGMA table_info(users)').all().map((column) => column.name));
     if (!userColumns.has('bio')) sqlite.exec('ALTER TABLE users ADD COLUMN bio TEXT');
-    if (!userColumns.has('profile_photo_url')) sqlite.exec('ALTER TABLE users ADD COLUMN profile_photo_url TEXT');
   };
 }
 

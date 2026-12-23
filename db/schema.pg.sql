@@ -6,7 +6,6 @@ CREATE TABLE IF NOT EXISTS users (
   role TEXT CHECK(role IN ('member', 'librarian')) DEFAULT 'member',
   neighborhood TEXT,
   bio TEXT,
-  profile_photo_url TEXT,
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 

@@ -2087,3 +2087,39 @@ body .border-slate-200, body .border-slate-300 { border-color: var(--border) !im
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .motion-reveal, .motion-reveal.is-visible { opacity: 1; transform: none; }
 }
+
+/* SplitText-style hero lettering, implemented without a React dependency. */
+.split-text {
+  white-space: pre-wrap;
+}
+.split-text__char {
+  display: inline-block;
+  vertical-align: top;
+  opacity: 0;
+  transform: translate3d(0, .72em, 0);
+  will-change: opacity, transform;
+}
+.split-text--visible .split-text__char {
+  animation: split-text-rise 1.25s cubic-bezier(.2,.75,.2,1) both;
+  animation-delay: var(--split-delay, 0ms);
+}
+.split-text__inner {
+  display: inline-block;
+  white-space: pre;
+  transition: transform .22s cubic-bezier(.2,.75,.2,1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .split-text--visible:hover .split-text__inner {
+    transform: translateY(-.12em);
+  }
+}
+.split-text--reduced .split-text__char {
+  opacity: 1;
+  transform: none;
+  animation: none !important;
+  will-change: auto;
+}
+@keyframes split-text-rise {
+  from { opacity: 0; transform: translate3d(0, .72em, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}

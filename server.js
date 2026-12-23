@@ -7,15 +7,14 @@ const helmet = require('helmet');
 const { rateLimit } = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
 
-const { db } = require('./db/database');
+const { db, isPostgres } = require('./db/database');
 const { seedDatabase } = require('./db/seed');
 const { signToken, requireAuth, requireRole } = require('./middleware/auth');
 
-// Ensure schema exists and demo data is seeded idempotently on startup
-seedDatabase();
-
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+
+app.set('trust proxy', 1);
 
 const VALID_CONDITIONS = new Set(['New', 'Good', 'Fair', 'Worn']);
 const VALID_LISTING_TYPES = new Set(['donate', 'borrow', 'exchange']);
@@ -46,11 +45,12 @@ const authLimiter = rateLimit({
   message: { error: 'Too many authentication attempts. Please try again later.' }
 });
 
-function writeAudit(actorId, action, targetType, targetId, details) {
-  db.prepare(`
-    INSERT INTO audit_logs (actor_id, action, target_type, target_id, details)
-    VALUES (?, ?, ?, ?, ?)
-  `).run(actorId ?? null, action, targetType ?? null, targetId ?? null, details ?? null);
+async function writeAudit(actorId, action, targetType, targetId, details, executor = db) {
+  await executor.run(
+    `INSERT INTO audit_logs (actor_id, action, target_type, target_id, details)
+     VALUES (?, ?, ?, ?, ?)`,
+    [actorId ?? null, action, targetType ?? null, targetId ?? null, details ?? null]
+  );
 }
 
 function sanitizeUser(userRow) {
@@ -83,10 +83,23 @@ function escapeCsvCell(value) {
 }
 
 // =======================
+// Health Check
+// =======================
+
+app.get('/api/health', async (req, res) => {
+  await db.get('SELECT 1 AS ok');
+  return res.json({
+    status: 'ok',
+    database: isPostgres ? 'postgresql' : 'sqlite',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// =======================
 // Auth Routes
 // =======================
 
-app.post('/api/auth/register', authLimiter, (req, res) => {
+app.post('/api/auth/register', authLimiter, async (req, res) => {
   const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -102,27 +115,35 @@ app.post('/api/auth/register', authLimiter, (req, res) => {
     return res.status(400).json({ error: 'Password must be at least 6 characters' });
   }
 
-  const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  const existing = await db.get('SELECT id FROM users WHERE email = ?', [email]);
   if (existing) {
     return res.status(409).json({ error: 'An account with this email already exists' });
   }
 
   const passwordHash = bcrypt.hashSync(password, 10);
-  const result = db.prepare(`
-    INSERT INTO users (name, email, password_hash, role, neighborhood)
-    VALUES (?, ?, ?, 'member', ?)
-  `).run(name, email, passwordHash, neighborhood || null);
+  const result = await db.run(
+    `INSERT INTO users (name, email, password_hash, role, neighborhood)
+     VALUES (?, ?, ?, 'member', ?)`,
+    [name, email, passwordHash, neighborhood || null]
+  );
 
-  const user = db
-    .prepare('SELECT id, name, email, role, neighborhood, created_at FROM users WHERE id = ?')
-    .get(result.lastInsertRowid);
+  const user = await db.get(
+    'SELECT id, name, email, role, neighborhood, created_at FROM users WHERE id = ?',
+    [result.lastInsertRowid]
+  );
 
-  writeAudit(user.id, 'USER_REGISTERED', 'user', user.id, `New member registered (${user.neighborhood || 'No neighborhood'}).`);
+  await writeAudit(
+    user.id,
+    'USER_REGISTERED',
+    'user',
+    user.id,
+    `New member registered (${user.neighborhood || 'No neighborhood'}).`
+  );
   const token = signToken(user);
   return res.status(201).json({ token, user: sanitizeUser(user) });
 });
 
-app.post('/api/auth/login', authLimiter, (req, res) => {
+app.post('/api/auth/login', authLimiter, async (req, res) => {
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
@@ -130,12 +151,12 @@ app.post('/api/auth/login', authLimiter, (req, res) => {
     return res.status(400).json({ error: 'Email and password are required' });
   }
 
-  const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+  const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
   if (!user || !bcrypt.compareSync(password, user.password_hash)) {
     return res.status(401).json({ error: 'Invalid email or password' });
   }
 
-  writeAudit(user.id, 'USER_LOGIN', 'user', user.id, `${user.role} signed in.`);
+  await writeAudit(user.id, 'USER_LOGIN', 'user', user.id, `${user.role} signed in.`);
   const token = signToken(user);
   return res.json({ token, user: sanitizeUser(user) });
 });
@@ -148,7 +169,7 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
 // Books (Catalog) Routes
 // =======================
 
-app.get('/api/books', (req, res) => {
+app.get('/api/books', async (req, res) => {
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const type = typeof req.query.type === 'string' ? req.query.type.trim() : '';
   const category = typeof req.query.category === 'string' ? req.query.category.trim() : '';
@@ -159,7 +180,9 @@ app.get('/api/books', (req, res) => {
   const params = [];
 
   if (q) {
-    clauses.push('(b.title LIKE ? OR b.author LIKE ? OR b.isbn LIKE ? OR b.category LIKE ?)');
+    clauses.push(
+      '(LOWER(b.title) LIKE LOWER(?) OR LOWER(b.author) LIKE LOWER(?) OR LOWER(COALESCE(b.isbn, \'\')) LIKE LOWER(?) OR LOWER(b.category) LIKE LOWER(?))'
+    );
     const like = `%${q}%`;
     params.push(like, like, like, like);
   }
@@ -195,35 +218,37 @@ app.get('/api/books', (req, res) => {
   }
 
   const whereSql = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
-  const rows = db.prepare(`
-    SELECT
+  const rows = await db.all(
+    `SELECT
       b.id, b.title, b.author, b.isbn, b.category, b.condition,
       b.listing_type, b.status, b.owner_id, b.description, b.created_at,
       u.name AS owner_name, u.neighborhood AS owner_neighborhood
     FROM books b
     JOIN users u ON u.id = b.owner_id
     ${whereSql}
-    ORDER BY b.created_at DESC, b.id DESC
-  `).all(...params);
+    ORDER BY b.created_at DESC, b.id DESC`,
+    params
+  );
 
   return res.json({ books: rows });
 });
 
-app.get('/api/books/:id', (req, res) => {
+app.get('/api/books/:id', async (req, res) => {
   const bookId = parsePositiveInt(req.params.id);
   if (!bookId) {
     return res.status(400).json({ error: 'Invalid book ID' });
   }
 
-  const book = db.prepare(`
-    SELECT
+  const book = await db.get(
+    `SELECT
       b.id, b.title, b.author, b.isbn, b.category, b.condition,
       b.listing_type, b.status, b.owner_id, b.description, b.created_at,
       u.name AS owner_name, u.neighborhood AS owner_neighborhood
     FROM books b
     JOIN users u ON u.id = b.owner_id
-    WHERE b.id = ?
-  `).get(bookId);
+    WHERE b.id = ?`,
+    [bookId]
+  );
 
   if (!book) {
     return res.status(404).json({ error: 'Book not found' });
@@ -232,7 +257,7 @@ app.get('/api/books/:id', (req, res) => {
   return res.json({ book });
 });
 
-app.post('/api/books', requireAuth, (req, res) => {
+app.post('/api/books', requireAuth, async (req, res) => {
   const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
   const author = typeof req.body?.author === 'string' ? req.body.author.trim() : '';
   const isbn = typeof req.body?.isbn === 'string' ? req.body.isbn.trim() : '';
@@ -251,22 +276,24 @@ app.post('/api/books', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'Invalid listing_type (must be donate, borrow, or exchange)' });
   }
 
-  const result = db.prepare(`
-    INSERT INTO books (title, author, isbn, category, condition, listing_type, status, owner_id, description)
-    VALUES (?, ?, ?, ?, ?, ?, 'AVAILABLE', ?, ?)
-  `).run(title, author, isbn || null, category, condition, listingType, req.user.id, description || null);
+  const result = await db.run(
+    `INSERT INTO books (title, author, isbn, category, condition, listing_type, status, owner_id, description)
+     VALUES (?, ?, ?, ?, ?, ?, 'AVAILABLE', ?, ?)`,
+    [title, author, isbn || null, category, condition, listingType, req.user.id, description || null]
+  );
 
-  const created = db.prepare(`
-    SELECT
+  const created = await db.get(
+    `SELECT
       b.id, b.title, b.author, b.isbn, b.category, b.condition,
       b.listing_type, b.status, b.owner_id, b.description, b.created_at,
       u.name AS owner_name, u.neighborhood AS owner_neighborhood
     FROM books b
     JOIN users u ON u.id = b.owner_id
-    WHERE b.id = ?
-  `).get(result.lastInsertRowid);
+    WHERE b.id = ?`,
+    [result.lastInsertRowid]
+  );
 
-  writeAudit(
+  await writeAudit(
     req.user.id,
     'BOOK_CREATED',
     'book',
@@ -277,25 +304,25 @@ app.post('/api/books', requireAuth, (req, res) => {
   return res.status(201).json({ book: created });
 });
 
-app.delete('/api/books/:id', requireAuth, (req, res) => {
+app.delete('/api/books/:id', requireAuth, async (req, res) => {
   const bookId = parsePositiveInt(req.params.id);
   if (!bookId) {
     return res.status(400).json({ error: 'Invalid book ID' });
   }
 
-  const book = db.prepare('SELECT * FROM books WHERE id = ?').get(bookId);
+  const book = await db.get('SELECT * FROM books WHERE id = ?', [bookId]);
   if (!book) {
     return res.status(404).json({ error: 'Book not found' });
   }
-  if (book.owner_id !== req.user.id && req.user.role !== 'librarian') {
+  if (Number(book.owner_id) !== Number(req.user.id) && req.user.role !== 'librarian') {
     return res.status(403).json({ error: 'Only the book owner or a librarian can delete this listing' });
   }
   if (book.status !== 'AVAILABLE') {
     return res.status(409).json({ error: 'Cannot delete a book that is currently requested, loaned, or claimed' });
   }
 
-  db.prepare('DELETE FROM books WHERE id = ?').run(bookId);
-  writeAudit(req.user.id, 'BOOK_DELETED', 'book', bookId, `Deleted listing "${book.title}".`);
+  await db.run('DELETE FROM books WHERE id = ?', [bookId]);
+  await writeAudit(req.user.id, 'BOOK_DELETED', 'book', bookId, `Deleted listing "${book.title}".`);
   return res.json({ message: 'Book listing deleted' });
 });
 
@@ -309,7 +336,7 @@ function expectedTxTypeForListing(listingType) {
   return 'borrow';
 }
 
-app.post('/api/transactions', requireAuth, (req, res) => {
+app.post('/api/transactions', requireAuth, async (req, res) => {
   const bookId = parsePositiveInt(req.body?.book_id);
   const offeredBookId = req.body?.offered_book_id ? parsePositiveInt(req.body.offered_book_id) : null;
   const notes = typeof req.body?.notes === 'string' ? req.body.notes.trim() : '';
@@ -321,12 +348,12 @@ app.post('/api/transactions', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'Invalid offered_book_id' });
   }
 
-  const createRequestTx = db.transaction(() => {
-    const book = db.prepare('SELECT * FROM books WHERE id = ?').get(bookId);
+  const outcome = await db.transaction(async (tx) => {
+    const book = await tx.get('SELECT * FROM books WHERE id = ?', [bookId]);
     if (!book) {
       return { status: 404, body: { error: 'Book not found' } };
     }
-    if (book.owner_id === req.user.id) {
+    if (Number(book.owner_id) === Number(req.user.id)) {
       return { status: 409, body: { error: 'You cannot request your own book' } };
     }
     if (book.status !== 'AVAILABLE') {
@@ -351,8 +378,8 @@ app.post('/api/transactions', requireAuth, (req, res) => {
       if (offeredBookId === bookId) {
         return { status: 400, body: { error: 'Offered book cannot be the same as the requested book' } };
       }
-      const offered = db.prepare('SELECT * FROM books WHERE id = ?').get(offeredBookId);
-      if (!offered || offered.owner_id !== req.user.id) {
+      const offered = await tx.get('SELECT * FROM books WHERE id = ?', [offeredBookId]);
+      if (!offered || Number(offered.owner_id) !== Number(req.user.id)) {
         return { status: 403, body: { error: 'Offered book must belong to you' } };
       }
       if (offered.status !== 'AVAILABLE') {
@@ -361,30 +388,30 @@ app.post('/api/transactions', requireAuth, (req, res) => {
       offeredTitle = offered.title;
     }
 
-    const insertResult = db.prepare(`
-      INSERT INTO transactions (book_id, requester_id, type, offered_book_id, status, notes)
-      VALUES (?, ?, ?, ?, 'PENDING', ?)
-    `).run(bookId, req.user.id, requestedType, offeredBookId, notes || null);
+    const insertResult = await tx.run(
+      `INSERT INTO transactions (book_id, requester_id, type, offered_book_id, status, notes)
+       VALUES (?, ?, ?, ?, 'PENDING', ?)`,
+      [bookId, req.user.id, requestedType, offeredBookId, notes || null]
+    );
 
-    db.prepare(`UPDATE books SET status = 'REQUESTED' WHERE id = ?`).run(bookId);
+    await tx.run(`UPDATE books SET status = 'REQUESTED' WHERE id = ?`, [bookId]);
 
     const txId = insertResult.lastInsertRowid;
     const detailText = offeredTitle
       ? `Created ${requestedType} request for "${book.title}" offering "${offeredTitle}".`
       : `Created ${requestedType} request for "${book.title}".`;
-    writeAudit(req.user.id, 'REQUEST_CREATED', 'transaction', txId, detailText);
+    await writeAudit(req.user.id, 'REQUEST_CREATED', 'transaction', txId, detailText, tx);
 
-    const createdTx = db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
+    const createdTx = await tx.get('SELECT * FROM transactions WHERE id = ?', [txId]);
     return { status: 201, body: { transaction: createdTx } };
   });
 
-  const outcome = createRequestTx();
   return res.status(outcome.status).json(outcome.body);
 });
 
-app.get('/api/transactions/my', requireAuth, (req, res) => {
-  const incoming = db.prepare(`
-    SELECT
+app.get('/api/transactions/my', requireAuth, async (req, res) => {
+  const incoming = await db.all(
+    `SELECT
       t.id, t.book_id, t.requester_id, t.type, t.offered_book_id,
       t.status, t.due_date, t.returned_at, t.notes, t.created_at,
       b.title AS book_title, b.author AS book_author, b.listing_type, b.status AS book_status, b.condition AS book_condition,
@@ -395,11 +422,12 @@ app.get('/api/transactions/my', requireAuth, (req, res) => {
     JOIN users req_u ON req_u.id = t.requester_id
     LEFT JOIN books ob ON ob.id = t.offered_book_id
     WHERE b.owner_id = ?
-    ORDER BY t.created_at DESC, t.id DESC
-  `).all(req.user.id);
+    ORDER BY t.created_at DESC, t.id DESC`,
+    [req.user.id]
+  );
 
-  const outgoing = db.prepare(`
-    SELECT
+  const outgoing = await db.all(
+    `SELECT
       t.id, t.book_id, t.requester_id, t.type, t.offered_book_id,
       t.status, t.due_date, t.returned_at, t.notes, t.created_at,
       b.title AS book_title, b.author AS book_author, b.listing_type, b.status AS book_status, b.condition AS book_condition,
@@ -410,13 +438,14 @@ app.get('/api/transactions/my', requireAuth, (req, res) => {
     JOIN users own_u ON own_u.id = b.owner_id
     LEFT JOIN books ob ON ob.id = t.offered_book_id
     WHERE t.requester_id = ?
-    ORDER BY t.created_at DESC, t.id DESC
-  `).all(req.user.id);
+    ORDER BY t.created_at DESC, t.id DESC`,
+    [req.user.id]
+  );
 
   return res.json({ incoming, outgoing });
 });
 
-app.patch('/api/transactions/:id/decision', requireAuth, (req, res) => {
+app.patch('/api/transactions/:id/decision', requireAuth, async (req, res) => {
   const txId = parsePositiveInt(req.params.id);
   const decision = typeof req.body?.decision === 'string' ? req.body.decision.trim().toUpperCase() : '';
   const dueDaysRaw = req.body?.due_days !== undefined ? Number(req.body.due_days) : 14;
@@ -432,63 +461,89 @@ app.patch('/api/transactions/:id/decision', requireAuth, (req, res) => {
   }
   const dueDays = Math.round(dueDaysRaw);
 
-  const decideTx = db.transaction(() => {
-    const tx = db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
-    if (!tx) {
+  const outcome = await db.transaction(async (tx) => {
+    const existingTx = await tx.get('SELECT * FROM transactions WHERE id = ?', [txId]);
+    if (!existingTx) {
       return { status: 404, body: { error: 'Transaction not found' } };
     }
 
-    const book = db.prepare('SELECT * FROM books WHERE id = ?').get(tx.book_id);
+    const book = await tx.get('SELECT * FROM books WHERE id = ?', [existingTx.book_id]);
     if (!book) {
       return { status: 404, body: { error: 'Associated book not found' } };
     }
-    if (book.owner_id !== req.user.id && req.user.role !== 'librarian') {
+    if (Number(book.owner_id) !== Number(req.user.id) && req.user.role !== 'librarian') {
       return { status: 403, body: { error: 'Only the book owner or a librarian can decide this request' } };
     }
-    if (tx.status !== 'PENDING') {
-      return { status: 409, body: { error: `Transaction is already ${tx.status}` } };
+    if (existingTx.status !== 'PENDING') {
+      return { status: 409, body: { error: `Transaction is already ${existingTx.status}` } };
     }
 
     if (decision === 'REJECT') {
-      db.prepare(`UPDATE transactions SET status = 'REJECTED' WHERE id = ?`).run(txId);
-      db.prepare(`UPDATE books SET status = 'AVAILABLE' WHERE id = ?`).run(book.id);
-      writeAudit(req.user.id, 'REQUEST_REJECTED', 'transaction', txId, `Rejected ${tx.type} request for "${book.title}".`);
-      const updated = db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
+      await tx.run(`UPDATE transactions SET status = 'REJECTED' WHERE id = ?`, [txId]);
+      await tx.run(`UPDATE books SET status = 'AVAILABLE' WHERE id = ?`, [book.id]);
+      await writeAudit(
+        req.user.id,
+        'REQUEST_REJECTED',
+        'transaction',
+        txId,
+        `Rejected ${existingTx.type} request for "${book.title}".`,
+        tx
+      );
+      const updated = await tx.get('SELECT * FROM transactions WHERE id = ?', [txId]);
       return { status: 200, body: { transaction: updated } };
     }
 
-    // APPROVE
-    if (tx.type === 'borrow') {
+    if (existingTx.type === 'borrow') {
       const dueDateIso = new Date(Date.now() + dueDays * 86400000).toISOString();
-      db.prepare(`UPDATE transactions SET status = 'APPROVED', due_date = ? WHERE id = ?`).run(dueDateIso, txId);
-      db.prepare(`UPDATE books SET status = 'ACTIVE_LOAN' WHERE id = ?`).run(book.id);
-      writeAudit(req.user.id, 'REQUEST_APPROVED', 'transaction', txId, `Approved borrow for "${book.title}" (due in ${dueDays} days).`);
-    } else if (tx.type === 'exchange') {
-      if (tx.offered_book_id) {
-        const offered = db.prepare('SELECT * FROM books WHERE id = ?').get(tx.offered_book_id);
+      await tx.run(`UPDATE transactions SET status = 'APPROVED', due_date = ? WHERE id = ?`, [dueDateIso, txId]);
+      await tx.run(`UPDATE books SET status = 'ACTIVE_LOAN' WHERE id = ?`, [book.id]);
+      await writeAudit(
+        req.user.id,
+        'REQUEST_APPROVED',
+        'transaction',
+        txId,
+        `Approved borrow for "${book.title}" (due in ${dueDays} days).`,
+        tx
+      );
+    } else if (existingTx.type === 'exchange') {
+      if (existingTx.offered_book_id) {
+        const offered = await tx.get('SELECT * FROM books WHERE id = ?', [existingTx.offered_book_id]);
         if (!offered || offered.status !== 'AVAILABLE') {
           return { status: 409, body: { error: 'The offered book is no longer available for exchange' } };
         }
-        db.prepare(`UPDATE books SET status = 'EXCHANGED' WHERE id = ?`).run(offered.id);
+        await tx.run(`UPDATE books SET status = 'EXCHANGED' WHERE id = ?`, [offered.id]);
       }
-      db.prepare(`UPDATE transactions SET status = 'APPROVED' WHERE id = ?`).run(txId);
-      db.prepare(`UPDATE books SET status = 'EXCHANGED' WHERE id = ?`).run(book.id);
-      writeAudit(req.user.id, 'EXCHANGE_APPROVED', 'transaction', txId, `Approved exchange for "${book.title}".`);
-    } else if (tx.type === 'donation_claim') {
-      db.prepare(`UPDATE transactions SET status = 'APPROVED' WHERE id = ?`).run(txId);
-      db.prepare(`UPDATE books SET status = 'CLAIMED' WHERE id = ?`).run(book.id);
-      writeAudit(req.user.id, 'DONATION_CLAIMED', 'transaction', txId, `Approved donation claim for "${book.title}".`);
+      await tx.run(`UPDATE transactions SET status = 'APPROVED' WHERE id = ?`, [txId]);
+      await tx.run(`UPDATE books SET status = 'EXCHANGED' WHERE id = ?`, [book.id]);
+      await writeAudit(
+        req.user.id,
+        'EXCHANGE_APPROVED',
+        'transaction',
+        txId,
+        `Approved exchange for "${book.title}".`,
+        tx
+      );
+    } else if (existingTx.type === 'donation_claim') {
+      await tx.run(`UPDATE transactions SET status = 'APPROVED' WHERE id = ?`, [txId]);
+      await tx.run(`UPDATE books SET status = 'CLAIMED' WHERE id = ?`, [book.id]);
+      await writeAudit(
+        req.user.id,
+        'DONATION_CLAIMED',
+        'transaction',
+        txId,
+        `Approved donation claim for "${book.title}".`,
+        tx
+      );
     }
 
-    const updated = db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
+    const updated = await tx.get('SELECT * FROM transactions WHERE id = ?', [txId]);
     return { status: 200, body: { transaction: updated } };
   });
 
-  const outcome = decideTx();
   return res.status(outcome.status).json(outcome.body);
 });
 
-app.patch('/api/transactions/:id/return', requireAuth, (req, res) => {
+app.patch('/api/transactions/:id/return', requireAuth, async (req, res) => {
   const txId = parsePositiveInt(req.params.id);
   const returnedCondition = typeof req.body?.condition === 'string' ? req.body.condition.trim() : '';
   const returnNotes = typeof req.body?.notes === 'string' ? req.body.notes.trim() : '';
@@ -500,54 +555,56 @@ app.patch('/api/transactions/:id/return', requireAuth, (req, res) => {
     return res.status(400).json({ error: 'Invalid returned condition' });
   }
 
-  const returnTx = db.transaction(() => {
-    const tx = db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
-    if (!tx) {
+  const outcome = await db.transaction(async (tx) => {
+    const existingTx = await tx.get('SELECT * FROM transactions WHERE id = ?', [txId]);
+    if (!existingTx) {
       return { status: 404, body: { error: 'Transaction not found' } };
     }
 
-    const book = db.prepare('SELECT * FROM books WHERE id = ?').get(tx.book_id);
+    const book = await tx.get('SELECT * FROM books WHERE id = ?', [existingTx.book_id]);
     if (!book) {
       return { status: 404, body: { error: 'Associated book not found' } };
     }
-    if (book.owner_id !== req.user.id && req.user.role !== 'librarian') {
+    if (Number(book.owner_id) !== Number(req.user.id) && req.user.role !== 'librarian') {
       return { status: 403, body: { error: 'Only the book owner or a librarian can mark this book returned' } };
     }
-    if (tx.type !== 'borrow' || tx.status !== 'APPROVED') {
+    if (existingTx.type !== 'borrow' || existingTx.status !== 'APPROVED') {
       return { status: 409, body: { error: 'Only an approved active borrow can be marked as returned' } };
     }
 
     const returnedAt = new Date().toISOString();
     const updatedNotes = returnNotes
-      ? (tx.notes ? `${tx.notes} | Return: ${returnNotes}` : `Return: ${returnNotes}`)
-      : tx.notes;
+      ? (existingTx.notes ? `${existingTx.notes} | Return: ${returnNotes}` : `Return: ${returnNotes}`)
+      : existingTx.notes;
 
-    db.prepare(`
-      UPDATE transactions
-      SET status = 'RETURNED', returned_at = ?, notes = ?
-      WHERE id = ?
-    `).run(returnedAt, updatedNotes || null, txId);
+    await tx.run(
+      `UPDATE transactions
+       SET status = 'RETURNED', returned_at = ?, notes = ?
+       WHERE id = ?`,
+      [returnedAt, updatedNotes || null, txId]
+    );
 
     const nextCondition = returnedCondition || book.condition;
-    db.prepare(`
-      UPDATE books
-      SET status = 'AVAILABLE', condition = ?
-      WHERE id = ?
-    `).run(nextCondition, book.id);
+    await tx.run(
+      `UPDATE books
+       SET status = 'AVAILABLE', condition = ?
+       WHERE id = ?`,
+      [nextCondition, book.id]
+    );
 
-    writeAudit(
+    await writeAudit(
       req.user.id,
       'BOOK_RETURNED',
       'transaction',
       txId,
-      `Marked "${book.title}" as returned (condition: ${nextCondition}).`
+      `Marked "${book.title}" as returned (condition: ${nextCondition}).`,
+      tx
     );
 
-    const updated = db.prepare('SELECT * FROM transactions WHERE id = ?').get(txId);
+    const updated = await tx.get('SELECT * FROM transactions WHERE id = ?', [txId]);
     return { status: 200, body: { transaction: updated } };
   });
 
-  const outcome = returnTx();
   return res.status(outcome.status).json(outcome.body);
 });
 
@@ -555,28 +612,39 @@ app.patch('/api/transactions/:id/return', requireAuth, (req, res) => {
 // Librarian / Admin Routes
 // =======================
 
-app.get('/api/admin/overview', requireAuth, requireRole('librarian'), (req, res) => {
-  const totalBooks = db.prepare('SELECT COUNT(*) AS count FROM books').get().count;
-  const availableBooks = db.prepare(`SELECT COUNT(*) AS count FROM books WHERE status = 'AVAILABLE'`).get().count;
-  const activeLoans = db.prepare(`SELECT COUNT(*) AS count FROM books WHERE status = 'ACTIVE_LOAN'`).get().count;
-  const overdueLoans = db.prepare(`
-    SELECT COUNT(*) AS count
-    FROM transactions
-    WHERE type = 'borrow' AND status = 'APPROVED' AND due_date IS NOT NULL AND due_date < ?
-  `).get(new Date().toISOString()).count;
-  const completedExchanges = db.prepare(`
-    SELECT COUNT(*) AS count FROM transactions WHERE type = 'exchange' AND status = 'APPROVED'
-  `).get().count;
-  const completedDonations = db.prepare(`
-    SELECT COUNT(*) AS count FROM transactions WHERE type = 'donation_claim' AND status = 'APPROVED'
-  `).get().count;
-  const returnedLoans = db.prepare(`
-    SELECT COUNT(*) AS count FROM transactions WHERE status = 'RETURNED'
-  `).get().count;
-  const pendingRequests = db.prepare(`
-    SELECT COUNT(*) AS count FROM transactions WHERE status = 'PENDING'
-  `).get().count;
-  const totalUsers = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
+app.get('/api/admin/overview', requireAuth, requireRole('librarian'), async (req, res) => {
+  const totalBooks = Number((await db.get('SELECT COUNT(*) AS count FROM books')).count);
+  const availableBooks = Number(
+    (await db.get(`SELECT COUNT(*) AS count FROM books WHERE status = 'AVAILABLE'`)).count
+  );
+  const activeLoans = Number(
+    (await db.get(`SELECT COUNT(*) AS count FROM books WHERE status = 'ACTIVE_LOAN'`)).count
+  );
+  const overdueLoans = Number(
+    (
+      await db.get(
+        `SELECT COUNT(*) AS count
+         FROM transactions
+         WHERE type = 'borrow' AND status = 'APPROVED' AND due_date IS NOT NULL AND due_date < ?`,
+        [new Date().toISOString()]
+      )
+    ).count
+  );
+  const completedExchanges = Number(
+    (await db.get(`SELECT COUNT(*) AS count FROM transactions WHERE type = 'exchange' AND status = 'APPROVED'`)).count
+  );
+  const completedDonations = Number(
+    (
+      await db.get(`SELECT COUNT(*) AS count FROM transactions WHERE type = 'donation_claim' AND status = 'APPROVED'`)
+    ).count
+  );
+  const returnedLoans = Number(
+    (await db.get(`SELECT COUNT(*) AS count FROM transactions WHERE status = 'RETURNED'`)).count
+  );
+  const pendingRequests = Number(
+    (await db.get(`SELECT COUNT(*) AS count FROM transactions WHERE status = 'PENDING'`)).count
+  );
+  const totalUsers = Number((await db.get('SELECT COUNT(*) AS count FROM users')).count);
 
   return res.json({
     overview: {
@@ -593,23 +661,23 @@ app.get('/api/admin/overview', requireAuth, requireRole('librarian'), (req, res)
   });
 });
 
-app.get('/api/admin/audit-logs', requireAuth, requireRole('librarian'), (req, res) => {
-  const logs = db.prepare(`
-    SELECT
+app.get('/api/admin/audit-logs', requireAuth, requireRole('librarian'), async (req, res) => {
+  const logs = await db.all(
+    `SELECT
       a.id, a.actor_id, a.action, a.target_type, a.target_id, a.details, a.created_at,
       u.name AS actor_name, u.role AS actor_role
     FROM audit_logs a
     LEFT JOIN users u ON u.id = a.actor_id
     ORDER BY a.created_at DESC, a.id DESC
-    LIMIT 100
-  `).all();
+    LIMIT 100`
+  );
 
   return res.json({ logs });
 });
 
-app.get('/api/admin/export-csv', requireAuth, requireRole('librarian'), (req, res) => {
-  const rows = db.prepare(`
-    SELECT
+app.get('/api/admin/export-csv', requireAuth, requireRole('librarian'), async (req, res) => {
+  const rows = await db.all(
+    `SELECT
       t.id AS transaction_id,
       t.type,
       t.status,
@@ -629,8 +697,8 @@ app.get('/api/admin/export-csv', requireAuth, requireRole('librarian'), (req, re
     JOIN users own ON own.id = b.owner_id
     JOIN users req_u ON req_u.id = t.requester_id
     LEFT JOIN books ob ON ob.id = t.offered_book_id
-    ORDER BY t.created_at DESC, t.id DESC
-  `).all();
+    ORDER BY t.created_at DESC, t.id DESC`
+  );
 
   const headers = [
     'transaction_id',
@@ -654,7 +722,7 @@ app.get('/api/admin/export-csv', requireAuth, requireRole('librarian'), (req, re
     lines.push(headers.map((h) => escapeCsvCell(row[h])).join(','));
   }
 
-  writeAudit(req.user.id, 'CSV_EXPORTED', 'system', null, `Exported ${rows.length} transaction records to CSV.`);
+  await writeAudit(req.user.id, 'CSV_EXPORTED', 'system', null, `Exported ${rows.length} transaction records to CSV.`);
 
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="transactions.csv"');
@@ -678,9 +746,23 @@ app.use((err, req, res, next) => {
   return res.status(500).json({ error: 'Internal server error' });
 });
 
+async function startServer() {
+  await seedDatabase();
+  if (require.main === module) {
+    app.listen(PORT, () => {
+      console.log(
+        `Community Library & Book Exchange running at http://localhost:${PORT} (${isPostgres ? 'PostgreSQL' : 'SQLite'})`
+      );
+    });
+  }
+}
+
+app.ready = startServer();
+
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Community Library & Book Exchange running at http://localhost:${PORT}`);
+  app.ready.catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
   });
 }
 

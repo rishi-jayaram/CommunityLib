@@ -1,54 +1,61 @@
+require('dotenv').config();
 const bcrypt = require('bcryptjs');
 const { db, initDb } = require('./database');
 
 /**
  * Idempotently seed realistic community library accounts, books, transactions, and audit logs.
  */
-function seedDatabase() {
-  initDb();
+async function seedDatabase() {
+  await initDb();
 
-  const existingUsers = db.prepare('SELECT COUNT(*) AS count FROM users').get();
-  if (existingUsers.count > 0) {
+  const existingUsers = await db.get('SELECT COUNT(*) AS count FROM users');
+  if (Number(existingUsers.count) > 0) {
     return false;
   }
 
-  const runSeed = db.transaction(() => {
+  await db.transaction(async (tx) => {
     const librarianHash = bcrypt.hashSync('Lib@2026', 10);
     const memberHash = bcrypt.hashSync('Member@2026', 10);
 
-    const insertUser = db.prepare(`
+    const insertUserSql = `
       INSERT INTO users (name, email, password_hash, role, neighborhood)
       VALUES (?, ?, ?, ?, ?)
-    `);
+    `;
 
-    const librarianId = insertUser.run(
-      'Meera Rao (Librarian)',
-      'librarian@communitylib.local',
-      librarianHash,
-      'librarian',
-      'Jayanagar 4th Block'
+    const librarianId = (
+      await tx.run(insertUserSql, [
+        'Meera Rao (Librarian)',
+        'librarian@communitylib.local',
+        librarianHash,
+        'librarian',
+        'Jayanagar 4th Block'
+      ])
     ).lastInsertRowid;
 
-    const arjunId = insertUser.run(
-      'Arjun Sharma',
-      'arjun@communitylib.local',
-      memberHash,
-      'member',
-      'Indiranagar'
+    const arjunId = (
+      await tx.run(insertUserSql, [
+        'Arjun Sharma',
+        'arjun@communitylib.local',
+        memberHash,
+        'member',
+        'Indiranagar'
+      ])
     ).lastInsertRowid;
 
-    const priyaId = insertUser.run(
-      'Priya Nair',
-      'priya@communitylib.local',
-      memberHash,
-      'member',
-      'Malleshwaram'
+    const priyaId = (
+      await tx.run(insertUserSql, [
+        'Priya Nair',
+        'priya@communitylib.local',
+        memberHash,
+        'member',
+        'Malleshwaram'
+      ])
     ).lastInsertRowid;
 
-    const insertBook = db.prepare(`
+    const insertBookSql = `
       INSERT INTO books (title, author, isbn, category, condition, listing_type, status, owner_id, description)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `);
+    `;
 
     const sampleBooks = [
       {
@@ -187,7 +194,7 @@ function seedDatabase() {
 
     const bookIds = {};
     for (const book of sampleBooks) {
-      const id = insertBook.run(
+      const res = await tx.run(insertBookSql, [
         book.title,
         book.author,
         book.isbn,
@@ -197,72 +204,105 @@ function seedDatabase() {
         book.status,
         book.owner_id,
         book.description
-      ).lastInsertRowid;
-      bookIds[book.title] = id;
+      ]);
+      bookIds[book.title] = res.lastInsertRowid;
     }
 
-    const insertTx = db.prepare(`
+    const insertTxSql = `
       INSERT INTO transactions (book_id, requester_id, type, offered_book_id, status, due_date, returned_at, notes)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    `);
+    `;
 
     const now = new Date();
     const daysFromNow = (days) => new Date(now.getTime() + days * 86400000).toISOString();
 
-    // 1. PENDING borrow request for Kusumabale (book status: REQUESTED)
-    const pendingTxId = insertTx.run(
-      bookIds['Kusumabale (Kannada Edition)'],
-      arjunId,
-      'borrow',
-      null,
-      'PENDING',
-      null,
-      null,
-      'Would love to read this over the weekend for our neighborhood book club.'
+    const pendingTxId = (
+      await tx.run(insertTxSql, [
+        bookIds['Kusumabale (Kannada Edition)'],
+        arjunId,
+        'borrow',
+        null,
+        'PENDING',
+        null,
+        null,
+        'Would love to read this over the weekend for our neighborhood book club.'
+      ])
     ).lastInsertRowid;
 
-    // 2. ACTIVE_LOAN for CLRS (book status: ACTIVE_LOAN)
-    const activeTxId = insertTx.run(
-      bookIds['Introduction to Algorithms (CLRS)'],
-      priyaId,
-      'borrow',
-      null,
-      'APPROVED',
-      daysFromNow(10),
-      null,
-      'Approved for 14-day semester exam preparation.'
+    const activeTxId = (
+      await tx.run(insertTxSql, [
+        bookIds['Introduction to Algorithms (CLRS)'],
+        priyaId,
+        'borrow',
+        null,
+        'APPROVED',
+        daysFromNow(10),
+        null,
+        'Approved for 14-day semester exam preparation.'
+      ])
     ).lastInsertRowid;
 
-    // 3. RETURNED historical loan for Operating System Concepts (book status: AVAILABLE)
-    const returnedTxId = insertTx.run(
-      bookIds['Operating System Concepts (10th Edition)'],
-      priyaId,
-      'borrow',
-      null,
-      'RETURNED',
-      daysFromNow(-4),
-      daysFromNow(-5),
-      'Returned in Good condition on schedule.'
+    const returnedTxId = (
+      await tx.run(insertTxSql, [
+        bookIds['Operating System Concepts (10th Edition)'],
+        priyaId,
+        'borrow',
+        null,
+        'RETURNED',
+        daysFromNow(-4),
+        daysFromNow(-5),
+        'Returned in Good condition on schedule.'
+      ])
     ).lastInsertRowid;
 
-    const insertAudit = db.prepare(`
+    const insertAuditSql = `
       INSERT INTO audit_logs (actor_id, action, target_type, target_id, details)
       VALUES (?, ?, ?, ?, ?)
-    `);
+    `;
 
-    insertAudit.run(librarianId, 'SEED_INITIALIZED', 'system', null, 'Initial demo users and 12 community books seeded.');
-    insertAudit.run(arjunId, 'REQUEST_CREATED', 'transaction', pendingTxId, 'Borrow request created for "Kusumabale (Kannada Edition)".');
-    insertAudit.run(librarianId, 'REQUEST_APPROVED', 'transaction', activeTxId, 'Borrow request approved for "Introduction to Algorithms (CLRS)".');
-    insertAudit.run(arjunId, 'BOOK_RETURNED', 'transaction', returnedTxId, 'Marked "Operating System Concepts (10th Edition)" as returned.');
+    await tx.run(insertAuditSql, [
+      librarianId,
+      'SEED_INITIALIZED',
+      'system',
+      null,
+      'Initial demo users and 12 community books seeded.'
+    ]);
+    await tx.run(insertAuditSql, [
+      arjunId,
+      'REQUEST_CREATED',
+      'transaction',
+      pendingTxId,
+      'Borrow request created for "Kusumabale (Kannada Edition)".'
+    ]);
+    await tx.run(insertAuditSql, [
+      librarianId,
+      'REQUEST_APPROVED',
+      'transaction',
+      activeTxId,
+      'Borrow request approved for "Introduction to Algorithms (CLRS)".'
+    ]);
+    await tx.run(insertAuditSql, [
+      librarianId,
+      'BOOK_RETURNED',
+      'transaction',
+      returnedTxId,
+      'Marked "Operating System Concepts (10th Edition)" as returned.'
+    ]);
   });
 
-  runSeed();
   return true;
 }
 
 if (require.main === module) {
-  const seeded = seedDatabase();
-  console.log(seeded ? 'Database seeded successfully.' : 'Database already contains data; skipped seeding.');
+  seedDatabase()
+    .then((seeded) => {
+      console.log(seeded ? 'Database seeded successfully.' : 'Database already contains data; skipped seeding.');
+      return db.close();
+    })
+    .catch((err) => {
+      console.error('Seed error:', err);
+      process.exit(1);
+    });
 }
 
 module.exports = { seedDatabase };

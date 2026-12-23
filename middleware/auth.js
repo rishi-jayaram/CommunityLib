@@ -22,7 +22,7 @@ function signToken(user) {
 /**
  * Verify Bearer JWT and attach sanitized user object to req.user.
  */
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || '';
   if (!authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Authentication required' });
@@ -35,9 +35,10 @@ function requireAuth(req, res, next) {
 
   try {
     const payload = jwt.verify(token, getJwtSecret());
-    const user = db
-      .prepare('SELECT id, name, email, role, neighborhood, created_at FROM users WHERE id = ?')
-      .get(payload.sub);
+    const user = await db.get(
+      'SELECT id, name, email, role, neighborhood, created_at FROM users WHERE id = ?',
+      [payload.sub]
+    );
 
     if (!user) {
       return res.status(401).json({ error: 'User account not found' });

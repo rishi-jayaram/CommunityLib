@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Activity — CommunityLib</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container-page">
+    <section class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">My Activity &amp; Circulation</h1>
+        <p class="text-sm text-slate-600">
+          Approve incoming requests, mark active loans returned, track your requests, and manage your listed books.
+        </p>
+      </div>
+      <a href="/add-book.html" class="btn btn-primary">+ List New Book</a>
+    </section>
+
+    <div id="activityAlert" class="alert hidden"></div>
+
+    <div class="card">
+      <div style="display:flex; flex-wrap:wrap; border-bottom:1px solid #e2e8f0; padding:0 1rem;">
+        <button type="button" class="tab-btn active" data-tab="incoming">Incoming Requests</button>
+        <button type="button" class="tab-btn" data-tab="outgoing">My Requests &amp; Active Loans</button>
+        <button type="button" class="tab-btn" data-tab="mybooks">My Listed Books</button>
+      </div>
+
+      <div class="p-4">
+        <div id="panelIncoming"></div>
+        <div id="panelOutgoing" class="hidden"></div>
+        <div id="panelMyBooks" class="hidden"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Return Condition Check Modal -->
+  <div id="returnModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <h2 class="text-lg font-bold text-slate-900">Return &amp; Condition Check</h2>
+        <button id="closeReturnModalBtn" type="button" class="btn btn-secondary text-xs py-1 px-2">✕</button>
+      </div>
+      <p id="returnBookLabel" class="text-sm text-slate-600 mb-4"></p>
+      <form id="returnForm" class="space-y-4">
+        <div>
+          <label for="returnCondition" class="block text-sm font-semibold text-slate-700 mb-1">Book Condition on Return</label>
+          <select id="returnCondition" class="select">
+            <option value="New">New</option>
+            <option value="Good">Good</option>
+            <option value="Fair">Fair</option>
+            <option value="Worn">Worn</option>
+          </select>
+        </div>
+        <div>
+          <label for="returnNotes" class="block text-sm font-semibold text-slate-700 mb-1">Inspection Notes (optional)</label>
+          <input id="returnNotes" type="text" class="input" placeholder="e.g. Returned on time, pages intact" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="cancelReturnBtn" type="button" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-success">Confirm Return</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    CommunityLib • VTU 2025 Scheme (1BCP308) — Digital Public Library &amp; Book Exchange System • SDG 4
+  </footer>
+
+  <script type="module" src="/js/my-books.js"></script>
+</body>
+</html>

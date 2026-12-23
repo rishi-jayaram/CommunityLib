@@ -14,7 +14,7 @@
 <body>
   <div id="navbar"></div>
 
-  <main class="container-page" style="max-width: 980px;">
+  <main class="container-page" style="max-width: 640px;">
     <section class="wa-page-hero rb-reveal">
       <span class="wa-eyebrow">👋 Welcome to the neighborhood shelf</span>
       <h1 class="wa-display" style="font-size:clamp(3.6rem,11vw,9rem)">Hello<span>!</span></h1>
@@ -22,10 +22,10 @@
       <div class="wa-gradient-bar" aria-hidden="true"></div>
     </section>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+    <div class="mx-auto" style="max-width: 460px;">
       <!-- Auth Form Card -->
-      <section class="card p-6">
-        <div style="display:flex; border-bottom:1px solid var(--border); margin-bottom:1.25rem;">
+      <section class="card p-6 md:p-8">
+        <div style="display:flex; justify-content:center; gap:0.5rem; border-bottom:1px solid var(--border); margin-bottom:1.25rem;">
           <button id="tabLogin" type="button" class="tab-btn active">Sign In</button>
           <button id="tabRegister" type="button" class="tab-btn">Create Account</button>
         </div>
@@ -66,56 +66,6 @@
           <button type="submit" class="btn btn-primary w-full">Create Member Account</button>
         </form>
       </section>
-
-      <!-- Community Info Panel -->
-      <aside class="card p-6" style="background:var(--primary-wash);">
-        <h2 class="text-lg font-bold gradient-text mb-2">Your neighborhood bookshelf</h2>
-        <p class="text-sm mb-4" style="color:var(--muted)">
-          Create a free member account to take part in the community library.
-        </p>
-
-        <div class="space-y-3">
-          <div class="demo-card p-3 bg-white border rounded-xl" style="border-color:var(--border)">
-            <div class="flex items-center gap-2 mb-1">
-              <span style="font-size:1.2rem" aria-hidden="true">🎁</span>
-              <span class="font-semibold text-sm">Donate for Free</span>
-            </div>
-            <div class="text-xs" style="color:var(--muted)">
-              Pass a book along to another reader in your neighborhood.
-            </div>
-          </div>
-
-          <div class="demo-card p-3 bg-white border rounded-xl" style="border-color:var(--border)">
-            <div class="flex items-center gap-2 mb-1">
-              <span style="font-size:1.2rem" aria-hidden="true">📖</span>
-              <span class="font-semibold text-sm">Borrow &amp; Lend</span>
-            </div>
-            <div class="text-xs" style="color:var(--muted)">
-              Request a book for a fixed loan period and return it in good condition.
-            </div>
-          </div>
-
-          <div class="demo-card p-3 bg-white border rounded-xl" style="border-color:var(--border)">
-            <div class="flex items-center gap-2 mb-1">
-              <span style="font-size:1.2rem" aria-hidden="true">🔄</span>
-              <span class="font-semibold text-sm">Book-for-Book Exchange</span>
-            </div>
-            <div class="text-xs" style="color:var(--muted)">
-              Offer one of your own available books to swap stories with a member.
-            </div>
-          </div>
-
-          <div class="demo-card p-3 bg-white border rounded-xl" style="border-color:var(--border)">
-            <div class="flex items-center gap-2 mb-1">
-              <span style="font-size:1.2rem" aria-hidden="true">🛡️</span>
-              <span class="font-semibold text-sm">Safe &amp; Tracked</span>
-            </div>
-            <div class="text-xs" style="color:var(--muted)">
-              Every request, approval, and return is recorded in the community ledger.
-            </div>
-          </div>
-        </div>
-      </aside>
     </div>
   </main>
 

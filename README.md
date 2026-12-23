@@ -4,15 +4,22 @@
 > **Topic:** Sl. No. 27 — Digital Public Library and Book Exchange System  
 > **Alignment:** PO6 | **SDG 4 (Quality Education)**
 
-An offline-ready, non-commercial web application enabling community members and schools to manage **book donations, borrowing, returns, and book-for-book exchanges**.
+A full-stack, non-commercial web application enabling schools and neighborhoods to manage **book donations, borrowing, returns, and book-for-book exchanges** — working both **offline locally (SQLite)** for classroom demos and **online in production (PostgreSQL + Render)** with persistent storage.
+
+---
 
 ## Tech Stack
-* **Backend:** Node.js, Express 5
-* **Database:** SQLite (`better-sqlite3`) with foreign keys, `CHECK` constraints, and auto-seeding
-* **Security & Auth:** `bcryptjs` (salt rounds = 10), `jsonwebtoken` (8h JWT), `helmet`, `express-rate-limit`, `cors`, parameterized SQL queries, and RBAC (`member` / `librarian`)
-* **Frontend:** Responsive HTML5, Tailwind CSS, offline-safe custom CSS (`public/css/styles.css`), and Vanilla JS ES modules
 
-## Quick Start (Local)
+* **Backend:** Node.js, Express 5 (`server.js`)
+* **Dual Database Support (`db/database.js`):**
+  * **Local Demo Mode:** SQLite (`better-sqlite3`, `library.db`) — zero external setup
+  * **Cloud Production Mode:** PostgreSQL (`pg` + Neon / Render) — enabled automatically when `DATABASE_URL` is set
+* **Authentication & Security (`middleware/auth.js`):** `bcryptjs` (salt rounds = 10), `jsonwebtoken` (8h JWT), `helmet`, `express-rate-limit` on `/api/auth/*`, `cors`, parameterized SQL queries, and RBAC (`member` / `librarian`)
+* **Frontend (`public/`):** Responsive HTML5, Tailwind CSS, offline-safe custom CSS (`public/css/styles.css`), and Vanilla JS ES modules
+
+---
+
+## Quick Start (Local Demo)
 
 ```bash
 npm install
@@ -21,11 +28,26 @@ npm start
 
 Open **http://localhost:3000** in your browser.
 
-To reset and re-seed the demo database anytime:
+To reset and re-seed the local SQLite database anytime:
 
 ```bash
 rm -f library.db && npm run seed
 ```
+
+---
+
+## Cloud Deployment (Render + Neon PostgreSQL)
+
+1. **Create a Free PostgreSQL Database on [Neon](https://neon.tech/):**
+   * Sign in with GitHub → **Create Project** → copy the `DATABASE_URL` connection string.
+2. **Deploy on [Render](https://render.com/):**
+   * Sign in with GitHub → **New + → Blueprint** (uses `render.yaml`) or **New + → Web Service** connected to this repository.
+   * Set Environment Variables:
+     * `DATABASE_URL` = your Neon connection string
+     * `JWT_SECRET` = auto-generated or a long random string
+   * Render runs `npm install` and `node server.js`, auto-creates all tables (`db/schema.pg.sql`), seeds demo accounts idempotently, and monitors `/api/health`.
+
+---
 
 ## Pre-Seeded Demo Accounts
 
@@ -35,12 +57,50 @@ rm -f library.db && npm run seed
 | **Member 1 (Arjun)** | `arjun@communitylib.local` | `Member@2026` |
 | **Member 2 (Priya)** | `priya@communitylib.local` | `Member@2026` |
 
+---
+
+## REST API Overview
+
+| Group | Endpoints |
+| :--- | :--- |
+| **Health** | `GET /api/health` |
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me` |
+| **Books** | `GET /api/books`, `GET /api/books/:id`, `POST /api/books`, `DELETE /api/books/:id` |
+| **Transactions** | `POST /api/transactions`, `GET /api/transactions/my`, `PATCH /api/transactions/:id/decision`, `PATCH /api/transactions/:id/return` |
+| **Librarian Admin** | `GET /api/admin/overview`, `GET /api/admin/audit-logs`, `GET /api/admin/export-csv` |
+
+---
+
+## State Machine (Server-Side Enforced)
+
+```text
+AVAILABLE ──(request)──► REQUESTED ──(approve borrow)──► ACTIVE_LOAN ──(return)──► AVAILABLE
+                                   ├──(approve exchange)──► EXCHANGED
+                                   ├──(approve donation)──► CLAIMED
+                                   └──(reject)──► AVAILABLE
+```
+
+---
+
+## Repository Branch Structure
+
+| Branch | Purpose |
+| :--- | :--- |
+| `main` | Stable, production- and demo-ready release |
+| `develop` | Active integration branch |
+| `backend/api` | Express API, database adapters, and auth middleware |
+| `frontend/ui` | HTML/CSS/JS UI screens and client logic |
+| `deploy/production` | Render + Neon PostgreSQL deployment configuration |
+
+---
+
 ## Project Structure
 
 ```text
 ├── db/
-│   ├── schema.sql          # Relational schema (users, books, transactions, audit_logs)
-│   ├── database.js         # SQLite connection & auto-migration
+│   ├── schema.sql          # SQLite schema
+│   ├── schema.pg.sql       # PostgreSQL schema (Neon / Render)
+│   ├── database.js         # Unified async DB adapter (SQLite / PostgreSQL)
 │   └── seed.js             # Idempotent demo seed data
 ├── middleware/
 │   └── auth.js             # JWT verification & RBAC middleware
@@ -52,16 +112,8 @@ rm -f library.db && npm run seed
 │   ├── login.html          # Sign in / register with demo credential helper
 │   ├── css/styles.css      # Offline-safe styling
 │   └── js/                 # API client & page scripts
+├── render.yaml             # Render Web Service Blueprint
+├── .env.example            # Environment variable template
 ├── server.js               # Express entry point & REST API
-├── .env                    # Local environment config (not committed)
 └── package.json
-```
-
-## State Machine (Server-Side Enforced)
-
-```text
-AVAILABLE ──(request)──► REQUESTED ──(approve borrow)──► ACTIVE_LOAN ──(return)──► AVAILABLE
-                                   ├──(approve exchange)──► EXCHANGED
-                                   ├──(approve donation)──► CLAIMED
-                                   └──(reject)──► AVAILABLE
 ```

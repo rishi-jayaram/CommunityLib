@@ -152,10 +152,6 @@ export function renderNavbar(activePage) {
         </nav>
 
         <div class="nav-user">
-          <button id="themeToggle" type="button" class="theme-toggle" aria-label="Color theme: Device" title="Color theme: Device">
-            <span class="theme-toggle-icon" aria-hidden="true">◐</span>
-            <span class="theme-toggle-label">Device</span>
-          </button>
           ${
             user
               ? `

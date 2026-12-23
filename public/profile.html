@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script>
+    try {
+      const preference = localStorage.getItem('communitylib_theme') || 'system';
+      const dark = preference === 'dark' || (preference === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.themePreference = preference;
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    } catch {}
+  </script>
+  <title>My Profile — CommunityLib</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container-page" style="max-width: 820px;">
+    <section id="pageHero" class="wa-page-hero rb-reveal">
+      <span class="wa-eyebrow">✨ Your CommunityLib account</span>
+      <h1 class="wa-h2 mt-3 gradient-text">My Profile</h1>
+      <p>Update how you appear to your reading community and keep your account details current.</p>
+      <div class="wa-gradient-bar" aria-hidden="true"></div>
+    </section>
+
+    <section class="card profile-card p-6 md:p-8">
+      <div class="profile-heading">
+        <div id="profileAvatar" class="profile-avatar" aria-label="Profile photo preview">📚</div>
+        <div>
+          <h2 id="profileDisplayName" class="text-xl font-semibold">Your profile</h2>
+          <p id="profileDisplayEmail" class="text-sm text-slate-500">Loading profile…</p>
+        </div>
+      </div>
+      <div id="profileAlert" class="alert hidden" role="status"></div>
+
+      <form id="profileForm" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="profileName" class="block text-sm font-semibold mb-1">Full name</label>
+            <input id="profileName" name="name" type="text" required minlength="2" maxlength="100" class="input" autocomplete="name" />
+          </div>
+          <div>
+            <label for="profileEmail" class="block text-sm font-semibold mb-1">Email address</label>
+            <input id="profileEmail" name="email" type="email" required maxlength="254" class="input" autocomplete="email" />
+          </div>
+        </div>
+        <div>
+          <label for="profileNeighborhood" class="block text-sm font-semibold mb-1">Neighborhood / school ward</label>
+          <input id="profileNeighborhood" name="neighborhood" type="text" maxlength="120" class="input" autocomplete="address-level3" placeholder="e.g. Jayanagar / Basavanagudi" />
+        </div>
+        <div>
+          <label for="profileBio" class="block text-sm font-semibold mb-1">About you</label>
+          <textarea id="profileBio" name="bio" rows="4" maxlength="500" class="textarea" placeholder="Tell your community a little about yourself and what you like to read."></textarea>
+          <div class="profile-help"><span>Up to 500 characters</span><span id="bioCount">0 / 500</span></div>
+        </div>
+        <div>
+          <label for="profilePhotoUrl" class="block text-sm font-semibold mb-1">Profile photo URL</label>
+          <input id="profilePhotoUrl" name="profile_photo_url" type="url" maxlength="2048" class="input" placeholder="https://example.com/your-photo.jpg" autocomplete="url" />
+          <p class="profile-help">Use a public HTTPS image link. Photo uploads aren’t available yet.</p>
+        </div>
+        <div class="flex justify-end">
+          <button id="saveProfileBtn" type="submit" class="btn btn-primary">Save profile</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card profile-card p-6 md:p-8">
+      <div class="mb-4">
+        <h2 class="text-xl font-semibold">Change password</h2>
+        <p class="text-sm text-slate-500 mt-1">Enter your current password to set a new one.</p>
+      </div>
+      <div id="passwordAlert" class="alert hidden" role="status"></div>
+      <form id="passwordForm" class="space-y-4">
+        <div>
+          <label for="currentPassword" class="block text-sm font-semibold mb-1">Current password</label>
+          <input id="currentPassword" type="password" required class="input" autocomplete="current-password" />
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="newPassword" class="block text-sm font-semibold mb-1">New password</label>
+            <input id="newPassword" type="password" required minlength="8" maxlength="128" class="input" autocomplete="new-password" />
+          </div>
+          <div>
+            <label for="confirmPassword" class="block text-sm font-semibold mb-1">Confirm new password</label>
+            <input id="confirmPassword" type="password" required minlength="8" maxlength="128" class="input" autocomplete="new-password" />
+          </div>
+        </div>
+        <div class="flex justify-end">
+          <button id="savePasswordBtn" type="submit" class="btn btn-secondary">Update password</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <a href="/index.html" class="site-footer-brand">CommunityLib 📚</a>
+      <div class="site-footer-links">
+        <a href="/index.html">Catalog</a>
+        <a href="/add-book.html">Donate / List Book</a>
+        <a href="/my-books.html">My Activity</a>
+      </div>
+      <div class="site-footer-actions">
+        <button id="themeToggle" type="button" class="theme-toggle" aria-label="Color theme: Device" title="Color theme: Device">
+          <span class="theme-toggle-icon" aria-hidden="true">◐</span>
+          <span class="theme-toggle-label">Device</span>
+        </button>
+        <a href="#pageHero" class="footer-action-link">↑ Back to top</a>
+      </div>
+      <div class="site-footer-note">
+        CommunityLib • VTU 2025 Scheme (1BCP308) — Digital Public Library &amp; Book Exchange System • SDG 4
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/effects.js"></script>
+  <script type="module" src="/js/profile.js"></script>
+</body>
+</html>

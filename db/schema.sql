@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   role TEXT CHECK(role IN ('member', 'librarian')) DEFAULT 'member',
   neighborhood TEXT,
+  bio TEXT,
+  profile_photo_url TEXT,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 

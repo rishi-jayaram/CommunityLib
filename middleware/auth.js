@@ -36,7 +36,7 @@ async function requireAuth(req, res, next) {
   try {
     const payload = jwt.verify(token, getJwtSecret());
     const user = await db.get(
-      'SELECT id, name, email, role, neighborhood, created_at FROM users WHERE id = ?',
+      'SELECT id, name, email, role, neighborhood, bio, profile_photo_url, created_at FROM users WHERE id = ?',
       [payload.sub]
     );
 

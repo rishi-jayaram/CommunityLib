@@ -1,7 +1,6 @@
 /**
- * React Bits-inspired UI effects adapted to vanilla HTML/CSS/JS (no React build step).
- * Effects adapted: Aurora, SpotlightCard, StarBorder/ShineBorder, GradientText,
- * ClickSpark, Noise, BlurText reveal — plus toast notifications and skeleton loaders.
+ * Lightweight editorial motion and UI utilities using vanilla HTML/CSS/JS.
+ * Includes scroll reveals, toast notifications, and skeleton loaders.
  */
 
 const reduceMotion = () =>
@@ -60,94 +59,47 @@ export function showSkeletons(container, count = 6) {
     .join('');
 }
 
-function initAuroraParallax() {
-  if (reduceMotion()) return;
-  let raf = 0;
-  let px = 0;
-  let py = 0;
-  window.addEventListener(
-    'pointermove',
-    (event) => {
-      px = (event.clientX / window.innerWidth - 0.5) * 22;
-      py = (event.clientY / window.innerHeight - 0.5) * 16;
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        document.documentElement.style.setProperty('--rb-aurora-x', `${px.toFixed(1)}px`);
-        document.documentElement.style.setProperty('--rb-aurora-y', `${py.toFixed(1)}px`);
-        raf = 0;
-      });
-    },
-    { passive: true }
-  );
-}
+function initScrollReveal() {
+  const selector = '.wa-hero, .wa-page-hero, .profile-card, .wa-step, .wa-cta-card, .container-page > .card, .book-grid > .card';
+  const targets = [...document.querySelectorAll(selector)];
+  if (!targets.length) return;
+  if (reduceMotion() || !('IntersectionObserver' in window)) {
+    targets.forEach((target) => target.classList.add('is-visible'));
+    return;
+  }
 
-/**
- * SpotlightCard: mouse-follow radial glow + masked border highlight on .card elements.
- */
-function initSpotlight() {
-  const interactiveSelector = '.card, .kpi-card, .demo-card';
-  let raf = 0;
-  let pending = null;
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -36px 0px' });
 
-  const paint = () => {
-    raf = 0;
-    if (!pending) return;
-    const { el, x, y } = pending;
-    const rect = el.getBoundingClientRect();
-    el.style.setProperty('--mx', `${(x - rect.left).toFixed(1)}px`);
-    el.style.setProperty('--my', `${(y - rect.top).toFixed(1)}px`);
-    pending = null;
+  let nextIndex = 0;
+  const reveal = (target) => {
+    if (target.classList.contains('motion-reveal')) return;
+    target.classList.add('motion-reveal');
+    const delay = nextIndex % 4;
+    if (delay) target.dataset.motionDelay = String(delay);
+    nextIndex += 1;
+    observer.observe(target);
   };
 
-  document.addEventListener(
-    'pointermove',
-    (event) => {
-      const el = event.target instanceof Element ? event.target.closest(interactiveSelector) : null;
-      if (!el || reduceMotion()) return;
-      pending = { el, x: event.clientX, y: event.clientY };
-      if (!raf) raf = requestAnimationFrame(paint);
-    },
-    { passive: true }
-  );
-}
+  targets.forEach(reveal);
 
-/**
- * ClickSpark: subtle particle burst on primary interactions.
- */
-function initClickSpark() {
-  if (reduceMotion()) return;
-  let layer = null;
-
-  document.addEventListener('pointerdown', (event) => {
-    const target = event.target instanceof Element ? event.target.closest('.btn, .filter-pill, .tab-btn') : null;
-    if (!target || target.disabled) return;
-    if (!layer) {
-      layer = document.createElement('div');
-      layer.className = 'rb-spark-layer';
-      layer.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(layer);
-    }
-
-    const count = 6;
-    for (let i = 0; i < count; i += 1) {
-      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.35;
-      const dist = 18 + Math.random() * 16;
-      const spark = document.createElement('span');
-      spark.className = 'rb-spark';
-      spark.style.left = `${event.clientX}px`;
-      spark.style.top = `${event.clientY}px`;
-      spark.style.setProperty('--dx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
-      spark.style.setProperty('--dy', `${(Math.sin(angle) * dist).toFixed(1)}px`);
-      layer.appendChild(spark);
-      setTimeout(() => spark.remove(), 520);
-    }
-  });
+  // Catalog cards are rendered after the API response; reveal them as they arrive.
+  const grid = document.getElementById('booksGrid');
+  if (grid) {
+    const mutations = new MutationObserver(() => {
+      grid.querySelectorAll('.card').forEach(reveal);
+    });
+    mutations.observe(grid, { childList: true });
+  }
 }
 
 function initEffects() {
-  initAuroraParallax();
-  initSpotlight();
-  initClickSpark();
+  initScrollReveal();
 }
 
 if (document.readyState === 'loading') {

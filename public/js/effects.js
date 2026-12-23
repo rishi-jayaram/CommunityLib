@@ -23,9 +23,9 @@ export function showToast(message, type = 'success') {
   const toast = document.createElement('div');
   toast.className = `rb-toast rb-toast--${type}`;
   toast.innerHTML = `
-    <span class="rb-toast__icon" aria-hidden="true">${type === 'error' ? '!' : type === 'info' ? 'i' : '✓'}</span>
+    <span class="rb-toast__icon" aria-hidden="true">${type === 'error' ? '!' : type === 'info' ? 'i' : 'OK'}</span>
     <span class="rb-toast__text"></span>
-    <button type="button" class="rb-toast__close" aria-label="Dismiss">✕</button>
+    <button type="button" class="rb-toast__close" aria-label="Dismiss">Close</button>
   `;
   toast.querySelector('.rb-toast__text').textContent = message;
   stack.appendChild(toast);

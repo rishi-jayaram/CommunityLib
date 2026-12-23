@@ -40,14 +40,6 @@ function switchTab(mode) {
 tabLogin.addEventListener('click', () => switchTab('login'));
 tabRegister.addEventListener('click', () => switchTab('register'));
 
-document.querySelectorAll('[data-fill-email]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    switchTab('login');
-    document.getElementById('loginEmail').value = btn.dataset.fillEmail;
-    document.getElementById('loginPassword').value = btn.dataset.fillPass;
-  });
-});
-
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   clearAlert();

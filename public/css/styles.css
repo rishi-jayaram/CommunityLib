@@ -1735,9 +1735,12 @@ h1, h2, h3, h4 { letter-spacing: -0.065em; }
   max-width: 1480px;
   min-height: 84px;
   padding: .85rem clamp(1.15rem, 4vw, 3.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   gap: 1.4rem;
 }
-.brand { gap: .65rem; }
+.brand { grid-column: 1; justify-self: start; gap: .65rem; }
 .brand-mark {
   width: 42px; height: 42px; border: 1px solid var(--text); border-radius: 50%;
   background: var(--text); box-shadow: none; color: var(--bg);
@@ -1746,12 +1749,13 @@ h1, h2, h3, h4 { letter-spacing: -0.065em; }
 .brand:hover .brand-mark { transform: rotate(-8deg); }
 .brand-title { font-size: 1.25rem; font-weight: 700; letter-spacing: -.075em; }
 .brand-sub { max-width: 205px; font-size: .55rem; line-height: 1.25; letter-spacing: .08em; text-transform: uppercase; }
-.nav-links { gap: .1rem; }
+.nav-links { grid-column: 2; justify-self: center; gap: .1rem; }
 .nav-link {
   padding: .55rem .75rem; border-radius: 2px; color: var(--muted);
   font-size: .7rem; font-weight: 600; letter-spacing: .025em; text-transform: uppercase;
 }
 .nav-link:hover, .nav-link.active { background: var(--text); color: var(--bg); }
+.nav-user { grid-column: 3; justify-self: end; }
 .nav-user-name { font-size: .75rem; }
 .role-badge { border-radius: 999px; font-size: .58rem; letter-spacing: .06em; text-transform: uppercase; }
 .role-member, .role-librarian { background: var(--surface-raised); color: var(--text); }

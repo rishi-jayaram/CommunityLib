@@ -234,20 +234,34 @@ function initScrambledText() {
     heading.style.setProperty('--scramble-trail', `${config.trail * 100}ms`);
     heading.replaceChildren();
 
-    Array.from(text).forEach((character) => {
-      if (/\s/.test(character)) {
-        heading.appendChild(document.createTextNode(character));
-        return;
-      }
-      const wrapper = document.createElement('span');
-      const glyph = document.createElement('span');
-      wrapper.className = 'scrambled-text__char';
-      wrapper.setAttribute('aria-hidden', 'true');
-      glyph.className = 'scrambled-text__glyph';
-      glyph.textContent = character;
-      wrapper.appendChild(glyph);
-      heading.appendChild(wrapper);
-      chars.push({ wrapper, glyph, original: character, lastScramble: 0, restoreTimer: 0 });
+    const sentenceLines = text === 'A shared library for readers in every neighborhood.'
+      ? ['A shared library for', 'readers in every neighborhood.']
+      : [text];
+    sentenceLines.forEach((lineText, lineIndex) => {
+      if (lineIndex) heading.appendChild(document.createTextNode(' '));
+      const line = document.createElement('span');
+      line.className = 'scrambled-text__line';
+      line.setAttribute('aria-hidden', 'true');
+      lineText.split(/(\s+)/).filter(Boolean).forEach((part) => {
+        if (/^\s+$/.test(part)) {
+          line.appendChild(document.createTextNode(part));
+          return;
+        }
+        const word = document.createElement('span');
+        word.className = 'scrambled-text__word';
+        Array.from(part).forEach((character) => {
+          const wrapper = document.createElement('span');
+          const glyph = document.createElement('span');
+          wrapper.className = 'scrambled-text__char';
+          glyph.className = 'scrambled-text__glyph';
+          glyph.textContent = character;
+          wrapper.appendChild(glyph);
+          word.appendChild(wrapper);
+          chars.push({ wrapper, glyph, original: character, lastScramble: 0, restoreTimer: 0 });
+        });
+        line.appendChild(word);
+      });
+      heading.appendChild(line);
     });
 
     if (reduced) return;
@@ -354,6 +368,7 @@ function initEffects() {
   initScrollReveal();
   initSplitText();
   initScrollWordReveal();
+  initScrambledText();
 }
 
 if (document.readyState === 'loading') {

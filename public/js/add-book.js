@@ -1,4 +1,5 @@
 import { apiFetch, getStoredUser, renderNavbar, syncCurrentUser } from './api.js';
+import { showToast } from './effects.js';
 
 await syncCurrentUser();
 renderNavbar('add-book');
@@ -36,6 +37,7 @@ addBookForm.addEventListener('submit', async (e) => {
     });
     addBookAlert.textContent = 'Book published to the community catalog! Redirecting...';
     addBookAlert.className = 'alert alert-success';
+    showToast('Book published to the community catalog!');
     setTimeout(() => {
       window.location.href = '/index.html';
     }, 1000);

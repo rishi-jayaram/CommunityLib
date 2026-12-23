@@ -8,6 +8,7 @@ import {
   statusPillHtml,
   syncCurrentUser
 } from './api.js';
+import { showToast } from './effects.js';
 
 await syncCurrentUser();
 renderNavbar('my-books');
@@ -28,8 +29,12 @@ const returnForm = document.getElementById('returnForm');
 let activeReturnTxId = null;
 
 function showAlert(msg, type = 'success') {
+  if (type === 'success') {
+    showToast(msg, 'success');
+    return;
+  }
   activityAlert.textContent = msg;
-  activityAlert.className = `alert ${type === 'error' ? 'alert-error' : type === 'info' ? 'alert-info' : 'alert-success'}`;
+  activityAlert.className = `alert ${type === 'error' ? 'alert-error' : 'alert-info'}`;
 }
 
 function renderIncoming(items) {

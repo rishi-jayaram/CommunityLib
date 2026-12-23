@@ -8,6 +8,7 @@ import {
   statusPillHtml,
   syncCurrentUser
 } from './api.js';
+import { showSkeletons, showToast } from './effects.js';
 
 await syncCurrentUser();
 renderNavbar('catalog');
@@ -37,11 +38,7 @@ const requestNotes = document.getElementById('requestNotes');
 const submitRequestBtn = document.getElementById('submitRequestBtn');
 
 function showCatalogAlert(msg, type = 'success') {
-  catalogAlert.textContent = msg;
-  catalogAlert.className = `alert ${type === 'error' ? 'alert-error' : 'alert-success'}`;
-  setTimeout(() => {
-    catalogAlert.className = 'alert hidden';
-  }, 4500);
+  showToast(msg, type);
 }
 
 function actionLabelForType(listingType) {
@@ -123,6 +120,9 @@ function renderBooks(books) {
 }
 
 async function loadBooks() {
+  if (!booksGrid.querySelector('.card')) {
+    showSkeletons(booksGrid, 6);
+  }
   const params = new URLSearchParams();
   const q = searchInput.value.trim();
   const category = categoryFilter.value;
@@ -137,6 +137,7 @@ async function loadBooks() {
     allBooks = data.books || [];
     renderBooks(allBooks);
   } catch (err) {
+    booksGrid.innerHTML = '';
     showCatalogAlert(err.message, 'error');
   }
 }
@@ -248,6 +249,15 @@ typeButtons.forEach((btn) => {
     activeType = btn.dataset.type;
     loadBooks();
   });
+});
+
+document.getElementById('clearFiltersBtn')?.addEventListener('click', () => {
+  searchInput.value = '';
+  categoryFilter.value = '';
+  availableOnlyToggle.checked = false;
+  activeType = '';
+  typeButtons.forEach((b) => b.classList.toggle('active', b.dataset.type === ''));
+  loadBooks();
 });
 
 loadBooks();

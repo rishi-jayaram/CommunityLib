@@ -6,6 +6,7 @@ import {
   renderNavbar,
   syncCurrentUser
 } from './api.js';
+import { showToast } from './effects.js';
 
 await syncCurrentUser();
 renderNavbar('admin');
@@ -39,7 +40,7 @@ function renderKpis(o) {
   kpiGrid.innerHTML = cards
     .map(
       (c) => `
-      <div class="card p-4">
+      <div class="card kpi-card p-4">
         <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">${escapeHtml(c.label)}</div>
         <div class="text-3xl font-bold text-slate-900 mt-1">${escapeHtml(c.value)}</div>
         <div class="text-xs text-slate-500 mt-1">${escapeHtml(c.sub)}</div>
@@ -119,6 +120,7 @@ exportCsvBtn.addEventListener('click', async () => {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    showToast('Transactions CSV downloaded.');
     await loadDashboard();
   } catch (err) {
     showError(err.message);

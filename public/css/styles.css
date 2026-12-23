@@ -2142,27 +2142,68 @@ body .border-slate-200, body .border-slate-300 { border-color: var(--border) !im
   }
 }
 
-/* ScrambledText-style intro and proximity lift for the catalog hero heading. */
-.scrambled-text {
-  white-space: normal;
-}
-.scrambled-text__char {
-  display: inline-block;
-  transform: translate3d(0, var(--scramble-lift, 0px), 0) scale(var(--scramble-scale, 1));
-  transform-origin: center bottom;
-  transition: transform 220ms cubic-bezier(.2,.75,.2,1);
-  transition-delay: var(--scramble-delay, 0ms);
-  will-change: transform;
-}
-.scrambled-text__glyph {
-  display: inline-block;
-  min-width: .22em;
-  text-align: center;
-}
-@media (prefers-reduced-motion: reduce) {
-  .scrambled-text__char {
-    transform: none !important;
-    transition: none !important;
-    will-change: auto;
+/* Catalog hero layout tuned for narrow screens. */
+@media (max-width: 640px) {
+  .container-page { padding: 1rem .9rem 3rem; }
+  .wa-hero {
+    padding: .8rem 0 1.2rem;
+    text-align: left;
   }
+  .wa-hero-top { text-align: left; }
+  .wa-display {
+    margin: .3rem 0 0;
+    font-size: clamp(2.35rem, 11.8vw, 3.05rem);
+    line-height: .92;
+    letter-spacing: -.09em;
+    white-space: nowrap;
+  }
+  .wa-hero-body {
+    display: block;
+    margin-top: 1.65rem;
+    text-align: left;
+  }
+  .wa-hero-copy { width: 100%; max-width: none; margin: 0; text-align: left; }
+  .wa-hero-copy .wa-h2 {
+    max-width: 24ch;
+    margin: 0;
+    font-size: clamp(1.8rem, 7.8vw, 2.35rem);
+    line-height: 1.08;
+    letter-spacing: -.065em;
+    text-transform: none;
+  }
+  .wa-hero-copy p {
+    max-width: 42ch;
+    margin: .85rem 0 0;
+    font-size: .98rem;
+    line-height: 1.6;
+  }
+  .wa-hero-copy .flex {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: .65rem;
+    margin-top: 1.2rem;
+  }
+  .wa-hero-copy .btn {
+    display: inline-flex;
+    width: 100%;
+    min-height: 46px;
+    align-items: center;
+    justify-content: center;
+    padding: .7rem .6rem;
+    text-align: center;
+    line-height: 1.25;
+    font-size: .66rem;
+  }
+  .container-page > .card.p-5.mt-8.mb-6 {
+    margin-top: 1.3rem;
+    margin-bottom: 1.1rem;
+    padding: .9rem;
+  }
+  #typeFilterGroup { gap: .4rem; }
+  #typeFilterGroup .filter-pill { min-height: 35px; padding: .4rem .65rem; }
+}
+@media (max-width: 360px) {
+  .wa-hero-copy .flex { grid-template-columns: 1fr; }
+  .wa-hero-copy .btn { min-height: 42px; }
+  .wa-display { font-size: clamp(2.2rem, 11.5vw, 2.55rem); }
 }

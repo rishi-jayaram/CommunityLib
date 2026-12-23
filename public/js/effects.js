@@ -354,7 +354,6 @@ function initEffects() {
   initScrollReveal();
   initSplitText();
   initScrollWordReveal();
-  initScrambledText();
 }
 
 if (document.readyState === 'loading') {

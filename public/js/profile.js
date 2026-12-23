@@ -26,11 +26,11 @@ else {
       image.alt = `${name || 'Your'} profile photo`;
       image.referrerPolicy = 'no-referrer';
       image.addEventListener('error', () => {
-        avatar.textContent = (name || '📚').trim().charAt(0).toUpperCase() || '📚';
+        avatar.textContent = (name || 'CL').trim().charAt(0).toUpperCase() || 'CL';
       }, { once: true });
       avatar.appendChild(image);
     } else {
-      avatar.textContent = (name || '📚').trim().charAt(0).toUpperCase() || '📚';
+      avatar.textContent = (name || 'CL').trim().charAt(0).toUpperCase() || 'CL';
     }
   }
 

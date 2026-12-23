@@ -44,11 +44,11 @@ export function formatDate(iso) {
 
 export function getCategoryIcon(category) {
   const c = (category || '').toLowerCase();
-  if (c.includes('science')) return '🔬';
-  if (c.includes('exam') || c.includes('competitive')) return '🎯';
-  if (c.includes('literature')) return '📖';
-  if (c.includes('academic') || c.includes('textbook')) return '🎓';
-  return '📚';
+  if (c.includes('science')) return 'SCI';
+  if (c.includes('exam') || c.includes('competitive')) return 'EXAM';
+  if (c.includes('literature')) return 'LIT';
+  if (c.includes('academic') || c.includes('textbook')) return 'TEXT';
+  return 'BOOK';
 }
 
 export function statusPillHtml(status) {
@@ -133,7 +133,7 @@ export function renderNavbar(activePage) {
     <header class="topbar">
       <div class="topbar-inner">
         <a href="/index.html" class="brand">
-          <span class="brand-mark" aria-hidden="true">📚</span>
+          <span class="brand-mark" aria-hidden="true">CL</span>
           <span>
             <span class="brand-title">CommunityLib</span>
             <span class="brand-sub">Digital Public Library &amp; Book Exchange</span>
@@ -180,7 +180,6 @@ export function renderNavbar(activePage) {
   const themeToggle = document.getElementById('themeToggle');
   const themeModes = ['system', 'dark', 'light'];
   const themeLabels = { system: 'Device', dark: 'Dark', light: 'Light' };
-  const themeIcons = { system: '◐', dark: '☾', light: '☀' };
 
   function applyTheme(preference) {
     const normalized = themeModes.includes(preference) ? preference : 'system';
@@ -189,7 +188,6 @@ export function renderNavbar(activePage) {
     document.documentElement.dataset.themePreference = normalized;
     document.documentElement.dataset.theme = resolved;
     const label = themeLabels[normalized];
-    themeToggle.querySelector('.theme-toggle-icon').textContent = themeIcons[normalized];
     themeToggle.querySelector('.theme-toggle-label').textContent = label;
     themeToggle.setAttribute('aria-label', `Color theme: ${label}. Activate to change.`);
     themeToggle.title = `Color theme: ${label}`;

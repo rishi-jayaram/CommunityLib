@@ -42,6 +42,8 @@
   --muted: rgba(246, 243, 255, 0.68);
   --primary-soft: #332b52;
   --primary-wash: #221e33;
+  --primary-text: #d6c9ff;
+  --primary-text-strong: #e3d9ff;
   --accent-soft: #183c3b;
   --shadow-3d: 12px 14px 28px -6px rgba(0, 0, 0, 0.48);
   color-scheme: dark;
@@ -57,6 +59,8 @@
     --muted: rgba(246, 243, 255, 0.68);
     --primary-soft: #332b52;
     --primary-wash: #221e33;
+    --primary-text: #d6c9ff;
+    --primary-text-strong: #e3d9ff;
     --accent-soft: #183c3b;
     --shadow-3d: 12px 14px 28px -6px rgba(0, 0, 0, 0.48);
     color-scheme: dark;
@@ -269,6 +273,20 @@ main { flex: 1; }
 }
 
 .book-cover .text-slate-100 { color: #ffffff !important; font-weight: 500; }
+.category-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.4rem;
+  height: 2rem;
+  padding: 0 0.35rem;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 0.45rem;
+  color: #ffffff;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
 
 /* ---------- Status & Type Pills ---------- */
 .pill {
@@ -983,7 +1001,6 @@ body .border-slate-200 { border-color: var(--border) !important; }
 }
 .theme-toggle:hover { background: var(--primary-wash); border-color: var(--primary-border); }
 .theme-toggle:focus-visible { outline: 3px solid var(--primary-border); outline-offset: 2px; }
-.theme-toggle-icon { font-size: 1rem; line-height: 1; }
 .nav-auth-compact { display: none; }
 
 /* ---------- Dark theme contrast ---------- */
@@ -1035,7 +1052,34 @@ body .border-slate-200 { border-color: var(--border) !important; }
 :root[data-theme="dark"] body .text-slate-600,
 :root[data-theme="dark"] body .text-slate-500 { color: var(--muted) !important; }
 :root[data-theme="dark"] body .text-slate-400 { color: rgba(246, 243, 255, 0.48) !important; }
-:root[data-theme="dark"] body .text-indigo-700 { color: #c8b8ff !important; }
+:root[data-theme="dark"] body .text-indigo-700 { color: var(--primary-text) !important; }
+:root[data-theme="dark"] .gradient-text {
+  background-image: linear-gradient(100deg, #d6c9ff 0%, #e7dcff 42%, #9eece2 76%, #d6c9ff 100%);
+}
+:root[data-theme="dark"] .wa-display span,
+:root[data-theme="dark"] .tab-btn.active,
+:root[data-theme="dark"] .table.data-table th,
+:root[data-theme="dark"] .status-ACTIVE_LOAN,
+:root[data-theme="dark"] .status-APPROVED,
+:root[data-theme="dark"] .rb-toast--info .rb-toast__icon { color: var(--primary-text-strong); }
+:root[data-theme="dark"] .tab-btn:hover,
+:root[data-theme="dark"] .nav-link.active,
+:root[data-theme="dark"] .nav-link:hover,
+:root[data-theme="dark"] .text-indigo-700,
+:root[data-theme="dark"] .kpi-card .text-3xl { color: var(--primary-text) !important; }
+:root[data-theme="dark"] .wa-eyebrow {
+  color: #e7dcff;
+  border-color: #6f5ba8;
+  background: #29233c;
+}
+:root[data-theme="dark"] .btn-primary {
+  background: #8063d7;
+  color: #ffffff;
+}
+:root[data-theme="dark"] .btn-primary:hover:not(:disabled) { background: #957be4; }
+:root[data-theme="dark"] .alert-info { background: #28223a; border-color: #62528d; color: #e3d9ff; }
+:root[data-theme="dark"] .status-ACTIVE_LOAN,
+:root[data-theme="dark"] .status-APPROVED { background: #332b52; }
 :root[data-theme="dark"] body .bg-white { background-color: var(--surface) !important; }
 :root[data-theme="dark"] body .bg-slate-50 { background-color: var(--surface-raised) !important; }
 :root[data-theme="dark"] body .border-slate-200,
@@ -1098,9 +1142,6 @@ body .border-slate-200 { border-color: var(--border) !important; }
   .wa-display { max-width: 100%; font-size: clamp(2.4rem, 10vw, 2.8rem); line-height: 0.98; letter-spacing: -0.085em; }
   .wa-eyebrow { font-size: 0.72rem; padding: 0.32rem 0.75rem; }
   .wa-hero-caption { width: 100%; max-width: 34rem; font-size: 0.9rem; line-height: 1.45; padding: 0 0.35rem; overflow-wrap: normal; }
-  .wa-sticker { width: 39px; height: 39px; border-radius: 13px; font-size: 1.2rem; }
-  .wa-sticker--1 { top: 0; left: 0; }
-  .wa-sticker--2 { top: 0; right: 0; }
   .wa-gradient-bar { height: 24px; margin: 1.25rem -1rem 1.35rem; border-width: 5px; }
   .wa-hero-body { gap: 1.1rem; padding: 0; }
   .wa-h2 { font-size: clamp(1.55rem, 6.5vw, 1.8rem); overflow-wrap: normal; }

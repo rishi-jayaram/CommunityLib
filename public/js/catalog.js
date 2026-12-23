@@ -76,7 +76,7 @@ function renderBooks(books) {
           <div>
             <div class="book-cover type-${escapeHtml(book.listing_type)}">
               <div class="flex items-center gap-2">
-                <span style="font-size:1.35rem;" aria-hidden="true">${getCategoryIcon(book.category)}</span>
+                <span class="category-mark" aria-hidden="true">${getCategoryIcon(book.category)}</span>
                 <span class="text-xs font-medium text-slate-100">${escapeHtml(book.category)}</span>
               </div>
               <span class="type-badge">${escapeHtml(listingLabel(book.listing_type))}</span>

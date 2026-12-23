@@ -2141,3 +2141,26 @@ body .border-slate-200, body .border-slate-300 { border-color: var(--border) !im
     will-change: auto;
   }
 }
+
+/* ScrambledText-style intro and proximity lift for the catalog hero heading. */
+.scrambled-text {
+  white-space: normal;
+}
+.scrambled-text__char {
+  display: inline-block;
+  transform: translateY(var(--scramble-lift, 0px));
+  transition: transform var(--scramble-trail, 140ms) cubic-bezier(.2,.75,.2,1);
+  will-change: transform;
+}
+.scrambled-text__glyph {
+  display: inline-block;
+  min-width: .22em;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scrambled-text__char {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}

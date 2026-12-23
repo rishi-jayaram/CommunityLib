@@ -141,7 +141,7 @@ function initSplitText() {
 
 function initScrollWordReveal() {
   const targets = document.querySelectorAll(
-    '.wa-hero-copy .wa-h2, .wa-hero-copy p, .wa-purple-band h2, .wa-purple-band .wa-band-sub'
+    '.wa-purple-band h2, .wa-purple-band .wa-band-sub'
   );
   if (!targets.length) return;
 
@@ -211,10 +211,125 @@ function initScrollWordReveal() {
   update();
 }
 
+function initScrambledText() {
+  const headings = document.querySelectorAll('.wa-hero-copy .wa-h2');
+  if (!headings.length) return;
+
+  const config = {
+    radius: 120,
+    strength: 1.1,
+    trail: 1.4,
+    duration: 1.4,
+    speed: 0.4,
+    scrambleChars: '░▒',
+  };
+  const reduced = reduceMotion();
+  const randomGlyph = () => config.scrambleChars[Math.floor(Math.random() * config.scrambleChars.length)];
+
+  headings.forEach((heading) => {
+    const text = (heading.textContent || '').replace(/\s+/g, ' ').trim();
+    const chars = [];
+    heading.setAttribute('aria-label', text);
+    heading.classList.add('scrambled-text');
+    heading.style.setProperty('--scramble-trail', `${config.trail * 100}ms`);
+    heading.replaceChildren();
+
+    Array.from(text).forEach((character) => {
+      if (/\s/.test(character)) {
+        heading.appendChild(document.createTextNode(character));
+        return;
+      }
+      const wrapper = document.createElement('span');
+      const glyph = document.createElement('span');
+      wrapper.className = 'scrambled-text__char';
+      wrapper.setAttribute('aria-hidden', 'true');
+      glyph.className = 'scrambled-text__glyph';
+      glyph.textContent = character;
+      wrapper.appendChild(glyph);
+      heading.appendChild(wrapper);
+      chars.push({ wrapper, glyph, original: character, lastScramble: 0, restoreTimer: 0 });
+    });
+
+    if (reduced) return;
+
+    const intro = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        intro.unobserve(heading);
+        const stagger = chars.length ? (config.duration * 1000) / chars.length : 0;
+        chars.forEach((item, index) => {
+          window.setTimeout(() => {
+            item.glyph.textContent = randomGlyph();
+            window.setTimeout(() => {
+              item.glyph.textContent = item.original;
+            }, Math.min(140, config.speed * 200));
+          }, index * stagger);
+        });
+      });
+    }, { threshold: 0.1, rootMargin: '-100px' });
+    intro.observe(heading);
+
+    let pointer = null;
+    let frame = 0;
+    const updateLift = () => {
+      frame = 0;
+      if (!pointer) return;
+      chars.forEach((item) => {
+        const rect = item.wrapper.getBoundingClientRect();
+        const dx = rect.left + rect.width / 2 - pointer.x;
+        const dy = rect.top + rect.height / 2 - pointer.y;
+        const distance = Math.hypot(dx, dy);
+        const proximity = Math.max(0, 1 - distance / config.radius);
+        item.wrapper.style.setProperty(
+          '--scramble-lift',
+          `${(-proximity * config.strength * 5).toFixed(1)}px`
+        );
+
+        const now = performance.now();
+        if (proximity > 0.12 && now - item.lastScramble >= config.speed * 1000) {
+          item.lastScramble = now;
+          item.glyph.textContent = randomGlyph();
+          window.clearTimeout(item.restoreTimer);
+          item.restoreTimer = window.setTimeout(() => {
+            item.glyph.textContent = item.original;
+          }, 120);
+        }
+      });
+    };
+
+    heading.addEventListener('pointermove', (event) => {
+      pointer = { x: event.clientX, y: event.clientY };
+      if (!frame) frame = requestAnimationFrame(updateLift);
+    }, { passive: true });
+    heading.addEventListener('pointerleave', () => {
+      pointer = null;
+      chars.forEach((item) => item.wrapper.style.setProperty('--scramble-lift', '0px'));
+    }, { passive: true });
+
+    // clickBurst: briefly scramble and lift nearby glyphs from the click point.
+    heading.addEventListener('pointerdown', (event) => {
+      chars.forEach((item) => {
+        const rect = item.wrapper.getBoundingClientRect();
+        const distance = Math.hypot(rect.left + rect.width / 2 - event.clientX, rect.top + rect.height / 2 - event.clientY);
+        if (distance > config.radius) return;
+        const proximity = 1 - distance / config.radius;
+        item.glyph.textContent = randomGlyph();
+        item.wrapper.style.setProperty('--scramble-lift', `${(-proximity * config.strength * 7).toFixed(1)}px`);
+        window.clearTimeout(item.restoreTimer);
+        item.restoreTimer = window.setTimeout(() => {
+          item.glyph.textContent = item.original;
+          if (!pointer) item.wrapper.style.setProperty('--scramble-lift', '0px');
+        }, 220);
+      });
+    });
+  });
+}
+
 function initEffects() {
   initScrollReveal();
   initSplitText();
   initScrollWordReveal();
+  initScrambledText();
 }
 
 if (document.readyState === 'loading') {

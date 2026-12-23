@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donate / List Book — CommunityLib</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="navbar"></div>
+
+  <main class="container-page" style="max-width: 720px;">
+    <section class="card p-6">
+      <h1 class="text-2xl font-bold text-slate-900">Donate or List a Book</h1>
+      <p class="text-sm text-slate-600 mt-1 mb-5">
+        Share a book with the community for free donation, lending, or book-for-book exchange.
+      </p>
+
+      <div id="addBookAlert" class="alert hidden"></div>
+
+      <form id="addBookForm" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="bookTitle" class="block text-sm font-semibold text-slate-700 mb-1">Book Title *</label>
+            <input id="bookTitle" type="text" required class="input" placeholder="e.g. Clean Architecture" />
+          </div>
+          <div>
+            <label for="bookAuthor" class="block text-sm font-semibold text-slate-700 mb-1">Author *</label>
+            <input id="bookAuthor" type="text" required class="input" placeholder="e.g. Robert C. Martin" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="bookCategory" class="block text-sm font-semibold text-slate-700 mb-1">Category *</label>
+            <select id="bookCategory" required class="select">
+              <option value="Academic Textbooks">Academic Textbooks</option>
+              <option value="Literature">Literature</option>
+              <option value="Regional Literature">Regional Literature</option>
+              <option value="Children's Science">Children's Science</option>
+              <option value="Competitive Exam Guides">Competitive Exam Guides</option>
+              <option value="General Reference">General Reference</option>
+            </select>
+          </div>
+          <div>
+            <label for="bookIsbn" class="block text-sm font-semibold text-slate-700 mb-1">ISBN (optional)</label>
+            <input id="bookIsbn" type="text" class="input" placeholder="e.g. 978-0134494166" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="bookCondition" class="block text-sm font-semibold text-slate-700 mb-1">Condition *</label>
+            <select id="bookCondition" required class="select">
+              <option value="New">New</option>
+              <option value="Good" selected>Good</option>
+              <option value="Fair">Fair</option>
+              <option value="Worn">Worn</option>
+            </select>
+          </div>
+          <div>
+            <label for="bookListingType" class="block text-sm font-semibold text-slate-700 mb-1">Listing Type *</label>
+            <select id="bookListingType" required class="select">
+              <option value="donate">Donate (Free to Claim)</option>
+              <option value="borrow">Borrow (Lending with Return)</option>
+              <option value="exchange">Exchange (Book Swap)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="bookDescription" class="block text-sm font-semibold text-slate-700 mb-1">Description &amp; Notes</label>
+          <textarea
+            id="bookDescription"
+            rows="3"
+            class="textarea"
+            placeholder="Share edition details, condition notes, or books you'd like in exchange..."
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <a href="/index.html" class="btn btn-secondary">Back to Catalog</a>
+          <button id="submitBookBtn" type="submit" class="btn btn-primary">Publish Book Listing</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    CommunityLib • VTU 2025 Scheme (1BCP308) — Digital Public Library &amp; Book Exchange System • SDG 4
+  </footer>
+
+  <script type="module" src="/js/add-book.js"></script>
+</body>
+</html>

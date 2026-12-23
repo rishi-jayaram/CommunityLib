@@ -554,15 +554,6 @@ body::before {
   text-align: left;
   padding: 0 1rem;
 }
-.wa-tag {
-  display: inline-block;
-  font-size: 0.78rem;
-  font-weight: 500;
-  color: var(--primary-deep);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 0.65rem;
-}
 .wa-h2 {
   font-size: clamp(1.9rem, 3.6vw, 3.1rem);
   font-weight: 500;

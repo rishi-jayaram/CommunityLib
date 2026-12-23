@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CommunityLib — Project Report</title>
+<style>
+@page { size: A4; margin: 19mm 19mm 20mm; }
+@page { @bottom-left { content: "CommunityLib · VTU 1BCP308"; color: #777; font: 8pt Arial; } @bottom-right { content: counter(page); color: #777; font: 8pt Arial; } }
+* { box-sizing: border-box; }
+body { margin: 0; color: #20201e; font: 10.2pt/1.38 Arial, Helvetica, sans-serif; }
+.page { break-after: page; page-break-after: always; }
+.page:last-child { break-after: auto; page-break-after: auto; }
+h1,h2,h3,h4 { color: #191918; margin: 0 0 9pt; line-height: 1.14; }
+h1 { font-size: 24pt; letter-spacing: -.5pt; }
+h2 { font-size: 16pt; border-bottom: 1px solid #aaa99f; padding-bottom: 5pt; margin-top: 0; }
+h3 { font-size: 12pt; margin-top: 11pt; }
+h4 { font-size: 10.5pt; margin-top: 8pt; }
+p { margin: 0 0 8pt; text-align: justify; }
+ul,ol { margin: 3pt 0 9pt 18pt; padding: 0; }
+li { margin: 0 0 4pt; }
+table { width: 100%; border-collapse: collapse; margin: 7pt 0 9pt; font-size: 8.5pt; }
+th,td { border: .6pt solid #aaa99f; padding: 5pt 6pt; vertical-align: top; }
+th { background: #ecece8; text-align: left; }
+code,pre { font: 8.3pt Consolas, monospace; }
+pre { white-space: pre-wrap; padding: 8pt; border-left: 3pt solid #555; background: #f2f2ef; }
+.kicker { color: #60605a; font-size: 9pt; letter-spacing: 1.3pt; text-transform: uppercase; }
+.cover { padding-top: 42mm; text-align: left; }
+.cover h1 { margin-top: 22pt; font-size: 38pt; }
+.cover .subtitle { font-size: 20pt; line-height: 1.25; max-width: 145mm; }
+.cover .rule { width: 42mm; height: 4pt; background: #222; margin: 19pt 0; }
+.cover-meta { margin-top: 35pt; width: 100%; }
+.cover-meta td { border: 0; padding: 5pt 0; font-size: 10pt; }
+.note { padding: 8pt 10pt; border-left: 3pt solid #555; background: #f2f2ef; margin: 9pt 0; }
+.small { font-size: 8.5pt; color: #555; }
+.figure { margin: 9pt 0; text-align: center; }
+.figure img { max-width: 100%; max-height: 120mm; object-fit: contain; border: .5pt solid #ccc; }
+.figure figcaption { margin-top: 4pt; color: #555; font-size: 8pt; text-align: left; }
+.diagram { font: 9pt Consolas, monospace; padding: 10pt; background: #f3f3ef; border: .6pt solid #c7c7c0; white-space: pre-wrap; }
+.toc li { margin-bottom: 7pt; }
+.center { text-align: center; }
+.compact td,.compact th { padding: 3.5pt 5pt; }
+.endline { margin-top: 15pt; padding-top: 7pt; border-top: .6pt solid #aaa; color: #666; font-size: 8pt; }
+</style>
+</head>
+<body>
+
+<section class="page">
+  <h1>Index</h1>
+  <table class="compact">
+    <tr><th>Topic</th><th>Page</th></tr>
+    <tr><td>INTRODUCTION</td><td>3</td></tr>
+    <tr><td>SYSTEM REQUIREMENTS</td><td>7</td></tr>
+    <tr><td>IMPLEMENTATION</td><td>11</td></tr>
+    <tr><td>RESULTS</td><td>23</td></tr>
+    <tr><td>CONCLUSION &amp; FUTURE WORK</td><td>29</td></tr>
+  </table>
+</section>
+
+<section class="page">
+  <h2>Abstract</h2>
+  <p>CommunityLib is a non-commercial digital library and book-exchange platform designed to help local groups make reading materials easier to discover and circulate. A member can create an account, publish a book as a donation, loan, or exchange, search the community catalog, and submit a request. The book owner reviews requests, while a librarian can oversee activity and support circulation. Borrowed books can be marked returned with condition and notes recorded. This combines several informal processes—sharing, lending, returning, and exchanging—inside one consistent application.</p>
+  <p>The system is implemented as a browser-based frontend, an Express REST API, and a relational database. The same application supports SQLite for local, low-setup demonstrations and PostgreSQL for persistent hosted operation. Database selection is automatic based on the presence of <code>DATABASE_URL</code>. Security controls include bcrypt password hashing, signed eight-hour JSON Web Tokens, role-based access control, ownership checks, parameterized SQL, request throttling on authentication routes, and audit events for important actions.</p>
+  <p>The report explains the project context, requirements, architecture, data model, implementation, workflows, interface decisions, verification evidence, limitations, and future work. Screenshots are taken from the deployed website and show the catalog, phone layout, and librarian dashboard. The report distinguishes implemented features from proposed enhancements; it does not imply that unbuilt features such as email recovery, image uploads, or notifications are already available.</p>
+  <div class="note"><b>Project summary:</b> one application; two database modes; two user roles; three listing types; four core circulation outcomes; a searchable catalog; and a server-enforced transaction lifecycle.</div>
+  <h3>Report structure</h3>
+  <ol class="toc">
+    <li>Introduction — context, problem, aims, scope, and stakeholders.</li>
+    <li>System Requirements — functional, quality, platform, security, feasibility, and run requirements.</li>
+    <li>Implementation — architecture, data model, API, workflows, interface, security, and deployment.</li>
+    <li>Results — feature evidence, verification, usability, and limitations.</li>
+    <li>Conclusion &amp; Future Work — outcomes, lessons, and a prioritized roadmap.</li>
+  </ol>
+</section>
+
+<section class="page">
+  <h2>1. Introduction</h2>
+  <h3>1.1 Background</h3>
+  <p>Books remain durable learning resources, but a book is useful only when a reader can find it and obtain it. In a neighborhood or school, many books are idle on shelves while other readers face cost, availability, or discovery barriers. Informal sharing can work among friends, but it becomes difficult to coordinate as the number of people, books, and requests grows. Owners may not know who currently has a book, whether another request is pending, or when a loan should return. Readers may not know which titles are available nearby.</p>
+  <p>CommunityLib approaches these challenges as an information-management problem rather than as a commercial marketplace. It records community listings and circulation events while keeping the central interaction simple: a user publishes what can be shared, a reader requests it, and the owner or librarian makes the decision. No payment gateway or sales model is part of the project. The design supports donation, time-limited borrowing, and book-for-book exchange as distinct but related forms of access.</p>
+  <h3>1.2 Academic and social context</h3>
+  <p>The project is prepared for the VTU 2025 Scheme Community / Societal Project, course 1BCP308, Topic 27. Its educational alignment is with Sustainable Development Goal 4 (Quality Education): improving access to learning resources is a practical, local contribution to educational inclusion. The project also provides an applied engineering exercise in requirements analysis, relational design, API development, authentication, responsive interface design, testing, and deployment.</p>
+  <p>The application is intended for a small community, school, or demonstration group. It is not positioned as a national catalog, a commercial marketplace, a library-management suite for large institutions, or a replacement for professional circulation software. The constrained scope makes the workflow demonstrable while keeping the system understandable to students and evaluators.</p>
+</section>
+
+<section class="page">
+  <h2>1. Introduction — Problem and motivation</h2>
+  <h3>1.3 Problem statement</h3>
+  <p>Without a shared record, community book circulation typically depends on messages, memory, and personal contacts. This creates several predictable difficulties: available books are hard to discover; repeated requests can conflict; owners and requesters have different views of the same activity; returns may not be recorded; and there is little accountability if an item changes hands. A spreadsheet can list titles but usually does not enforce who may change a status or ensure that a request and its inventory update happen together.</p>
+  <p>The project therefore asks: <i>How can a small community coordinate book sharing through a simple web interface while maintaining reliable availability, clear ownership, and a traceable record of requests and outcomes?</i> The answer must work in a local classroom demonstration as well as in a hosted environment. It must be possible to run without requiring a paid service or external book-data API for the basic demonstration.</p>
+  <h3>1.4 Motivation</h3>
+  <p>Community book sharing has educational and environmental value: it can extend the useful life of books, reduce the friction of finding a resource, and encourage neighbors to participate in learning. A digital catalog improves visibility; a managed request process reduces ambiguity; and a record of completed circulation supports accountability. The system’s neighborhood field helps make listings locally meaningful without exposing unnecessary personal details to the public catalog.</p>
+  <p>The engineering motivation is equally important. The project combines CRUD operations with a non-trivial state machine, multi-role permissions, atomic database operations, dual SQL dialects, responsive UI, and cloud deployment. It offers a concrete setting in which software correctness matters: an incorrect status is not merely a display defect but can result in two people believing they can borrow the same item.</p>
+</section>
+
+<section class="page">
+  <h2>1. Introduction — Objectives and scope</h2>
+  <h3>1.5 Objectives</h3>
+  <ol>
+    <li>Provide a public catalog searchable by title, author, ISBN, and category.</li>
+    <li>Support book listings for donation, borrowing, and exchange.</li>
+    <li>Let authenticated users request eligible listings and monitor incoming and outgoing activity.</li>
+    <li>Enforce circulation transitions and role/ownership rules on the server.</li>
+    <li>Allow owners or librarians to approve or reject requests and record loan returns.</li>
+    <li>Provide librarians with overview metrics, a recent audit trail, and CSV export.</li>
+    <li>Support local SQLite and hosted PostgreSQL with a shared application interface.</li>
+    <li>Deploy a responsive and accessible interface that works on desktop and phone-sized screens.</li>
+  </ol>
+  <h3>1.6 Scope included</h3>
+  <p>The implemented scope includes account registration and sign-in, profile and password changes, catalog filtering, book listing, request creation, owner decisions, return recording, eligible listing deletion, librarian analytics, audit records, and transaction export. The interface consists of catalog, sign-in/register, add-book, my-activity, profile, and librarian dashboard pages. The API and database remain the authority for permissions and status.</p>
+  <h3>1.7 Scope excluded</h3>
+  <p>The current build does not include online payments, delivery or courier coordination, external bibliographic lookup, book-image storage, email verification, forgotten-password recovery, notifications, fines, or a separate physical handover confirmation for donation and exchange. There is no public social feed or rating system. These are possible future improvements, not current capabilities. Keeping this distinction clear avoids overstating the result and helps future teams prioritize safely.</p>
+  <div class="note"><b>Design principle:</b> the frontend improves discovery and usability, but it is never trusted to decide whether a request is valid or a book is available.</div>
+</section>
+
+<section class="page">
+  <h2>1. Introduction — Stakeholders and use cases</h2>
+  <h3>1.8 Stakeholders</h3>
+  <table class="compact"><tr><th>Stakeholder</th><th>Interest</th><th>System support</th></tr>
+  <tr><td>Member / reader</td><td>Find books and make requests</td><td>Catalog, filters, activity, profile</td></tr>
+  <tr><td>Book owner</td><td>Publish items and control lending</td><td>Listing form, incoming queue, decision and return actions</td></tr>
+  <tr><td>Librarian</td><td>Support community operation and oversight</td><td>Dashboard, audit trail, CSV export, privileged assistance</td></tr>
+  <tr><td>Project evaluator</td><td>Assess system completeness and engineering</td><td>Demo accounts, workflows, live endpoint, technical report</td></tr>
+  <tr><td>Maintainer</td><td>Operate and extend the service</td><td>Readable modules, configuration, schema, deployment blueprint</td></tr></table>
+  <h3>1.9 Representative use cases</h3>
+  <p><b>UC-1 Browse:</b> a visitor opens the catalog, searches “science,” chooses a category or listing type, and inspects the owner name and neighborhood shown separately. <b>UC-2 List:</b> a member supplies title, author, category, condition, listing type, and optional details; the server associates the listing with the authenticated account. <b>UC-3 Request:</b> another member requests an available item; for an exchange, the requester must select one of their own eligible books. <b>UC-4 Decide:</b> the owner approves or rejects a pending request. <b>UC-5 Return:</b> an owner or librarian records the condition and notes for an approved loan. <b>UC-6 Oversight:</b> the librarian reviews metrics and audit events and exports transaction records.</p>
+  <p>These use cases establish that the system is not only a catalog. It coordinates separate actors around shared records and must represent both successful and rejected outcomes. The same request is visible from the owner’s incoming queue and the requester’s outgoing activity, reducing the chance that each participant maintains a disconnected version of the event.</p>
+</section>
+
+<section class="page">
+  <h2>2. System Requirements</h2>
+  <h3>2.1 Requirements approach</h3>
+  <p>Requirements were derived from the community-project brief, the circulation workflows, the roles that participate in those workflows, and the constraints of a classroom demonstration. Requirements are grouped into functional requirements (what the application must do), quality requirements (how well it should do it), interface requirements, and operating constraints. The approach prioritizes end-to-end behavior: a visible button is not considered complete unless it is connected to a persisted backend operation and the relevant permission and state rules.</p>
+  <h3>2.2 Functional requirements — identity and catalog</h3>
+  <table class="compact"><tr><th>ID</th><th>Requirement</th></tr>
+  <tr><td>FR-01</td><td>Register a member using validated name, email, password, and optional neighborhood.</td></tr>
+  <tr><td>FR-02</td><td>Authenticate a user and issue a signed expiring token.</td></tr>
+  <tr><td>FR-03</td><td>Allow the signed-in user to inspect and update profile fields and change password.</td></tr>
+  <tr><td>FR-04</td><td>Display book listings with owner name and neighborhood, listing type, condition, and status.</td></tr>
+  <tr><td>FR-05</td><td>Search title, author, ISBN, or category and filter by category, type, and availability.</td></tr>
+  <tr><td>FR-06</td><td>Create a listing with required metadata and an authenticated owner identity.</td></tr>
+  <tr><td>FR-07</td><td>Permit eligible deletion only to the owner or a librarian and only while available.</td></tr></table>
+  <p>Requirements FR-01 to FR-07 cover the entry point to the system and the information lifecycle before circulation begins. User identity must come from the server-verified token rather than a client-supplied owner ID. A public catalog can expose useful location context without exposing account email addresses.</p>
+</section>
+
+<section class="page">
+  <h2>2. System Requirements — Circulation and administration</h2>
+  <h3>2.3 Functional requirements — transactions</h3>
+  <table class="compact"><tr><th>ID</th><th>Requirement</th></tr>
+  <tr><td>FR-08</td><td>Create a pending request only for an available listing and prevent self-request.</td></tr>
+  <tr><td>FR-09</td><td>Match request type to listing type: borrow, donation claim, or exchange.</td></tr>
+  <tr><td>FR-10</td><td>Require an available requester-owned book for an exchange request.</td></tr>
+  <tr><td>FR-11</td><td>Show incoming and outgoing transactions with relevant participants and book details.</td></tr>
+  <tr><td>FR-12</td><td>Allow an owner or librarian to approve or reject a pending request.</td></tr>
+  <tr><td>FR-13</td><td>Set a configurable due period for approved loans, with a default of fourteen days.</td></tr>
+  <tr><td>FR-14</td><td>Allow an owner or librarian to record a return, time, condition, and optional notes.</td></tr></table>
+  <h3>2.4 Functional requirements — librarian and audit</h3>
+  <p>The librarian dashboard must summarize circulation and account measures, provide recent audit events, and permit CSV download. Important operations—including registration, login, listing creation/deletion, request creation and decision, return, and export—must create a useful audit record. The export must be valid CSV and mitigate spreadsheet formula injection.</p>
+  <h3>2.5 Business rules</h3>
+  <ul>
+    <li>Only an authenticated user can create a listing or request.</li>
+    <li>Registration creates a member account; privilege elevation is not user-selectable.</li>
+    <li>Only available books may be requested or deleted.</li>
+    <li>A member cannot request their own book.</li>
+    <li>Only the book owner or librarian can decide requests and mark returns.</li>
+    <li>A borrow return restores the book to available; a rejection also releases it.</li>
+    <li>Exchange approval completes both sides of the exchange in a transaction.</li>
+  </ul>
+  <p>The requirements place validation in the API as well as in forms. Client-side checks improve feedback, while server checks protect against direct HTTP calls and stale browser state.</p>
+</section>
+
+<section class="page">
+  <h2>2. System Requirements — Quality attributes</h2>
+  <h3>2.6 Non-functional requirements</h3>
+  <table class="compact"><tr><th>Attribute</th><th>Project target and rationale</th></tr>
+  <tr><td>Correctness</td><td>Business transitions are validated and multi-record changes are atomic.</td></tr>
+  <tr><td>Security</td><td>Passwords are hashed; protected routes require JWT; admin routes require role checks.</td></tr>
+  <tr><td>Usability</td><td>Clear labels, direct workflows, actionable errors, and consistent navigation.</td></tr>
+  <tr><td>Responsive design</td><td>Pages must remain usable at 320px, typical phone widths, tablet, and desktop.</td></tr>
+  <tr><td>Maintainability</td><td>Separate database adapter, authentication middleware, page scripts, schemas, and styles.</td></tr>
+  <tr><td>Portability</td><td>Local SQLite and hosted PostgreSQL share one asynchronous interface.</td></tr>
+  <tr><td>Availability</td><td>Hosted app exposes a health endpoint and deployment can be repeated from configuration.</td></tr>
+  <tr><td>Accessibility</td><td>Semantic controls, readable contrast, responsive focus/interaction, and reduced-motion support.</td></tr>
+  <tr><td>Privacy</td><td>Public views avoid passwords and do not reveal member email addresses as catalog metadata.</td></tr></table>
+  <h3>2.7 Performance and reliability expectations</h3>
+  <p>The intended scale is a small community demonstration, so the design favors simple indexed relational queries and a single web process over distributed complexity. Catalog and dashboard queries should return promptly for seed-scale data. Multi-step operations must rollback on failure, and the application should recover cleanly after a restart because hosted persistence belongs in PostgreSQL rather than an ephemeral filesystem. The SQLite mode uses a local file and write-ahead logging for demo persistence.</p>
+  <h3>2.8 Accessibility and motion</h3>
+  <p>Responsive layout and readable labels are required across screen sizes. Motion is implemented with native CSS and JavaScript rather than requiring a React runtime. The design respects <code>prefers-reduced-motion</code>; non-essential effects should not prevent reading or operation. Decorative animated characters use an accessible text label so assistive technologies receive the sentence rather than every animation span.</p>
+</section>
+
+<section class="page">
+  <h2>2. System Requirements — Platform and feasibility</h2>
+  <h3>2.9 Requirements for a person using the website</h3>
+  <table class="compact"><tr><th>Need</th><th>Minimum practical requirement</th></tr>
+  <tr><td>Device</td><td>Desktop, laptop, tablet, or smartphone with a current browser; no special GPU or local database required.</td></tr>
+  <tr><td>Browser</td><td>Current Chrome, Edge, Firefox, or Safari with JavaScript, CSS Grid/Flexbox, Fetch, and local storage enabled.</td></tr>
+  <tr><td>Network</td><td>Internet access for the hosted app. Local use needs access to the local server; Tailwind Play CDN and Google Fonts may be unavailable offline.</td></tr>
+  <tr><td>Account</td><td>Browsing is public; listing, requesting, activity, profile, and librarian actions require sign-in and suitable permissions.</td></tr>
+  <tr><td>Screen</td><td>Responsive support for phone, tablet, and desktop; browser checks included 320px, 390px, and 1440px widths.</td></tr></table>
+  <h3>2.10 Requirements to run a local demonstration</h3>
+  <p>The local operator needs Windows, macOS, or Linux; a current Node.js LTS release (Node 20 or later is recommended for the dependencies); npm; a modern browser; and an available local port (default 3000). Allow at least 1 GB of free disk space for the project and dependencies. A 4 GB RAM computer is a practical baseline for OS, editor, server, and browser; 8 GB is more comfortable, not an application-specific hard limit. No GPU is required. Run <code>npm install</code> and <code>npm start</code>. Without <code>DATABASE_URL</code>, the app uses SQLite and the local <code>library.db</code> file.</p>
+  <p>VS Code or Google Antigravity is optional for running the application; either is useful for editing and debugging. A local PostgreSQL installation is not needed for the SQLite demo. PostgreSQL mode requires a reachable private <code>DATABASE_URL</code> and a private <code>JWT_SECRET</code>. Never commit production secrets.</p>
+  <h3>2.11 Requirements to run the hosted service</h3>
+  <p>End users need a supported browser and internet access; Node.js and database tools are on the service side. The operator needs a Node-capable host, persistent PostgreSQL, HTTPS, secret/environment configuration, outbound database connectivity, and a health check. The current Render blueprint uses <code>npm install</code>, <code>node server.js</code>, and <code>/api/health</code>, with Neon PostgreSQL for persistent production data. Availability and cold starts depend on the hosting plan.</p>
+  <table class="compact"><tr><th>Component</th><th>Required software / responsibility</th></tr>
+  <tr><td>Runtime</td><td>Node.js LTS and npm; Express 5 serves API and static files</td></tr>
+  <tr><td>Local data</td><td>better-sqlite3 and a writable project directory</td></tr>
+  <tr><td>Production data</td><td>PostgreSQL reachable using private <code>DATABASE_URL</code></td></tr>
+  <tr><td>Security</td><td>Private JWT secret, HTTPS, secret configuration, dependency maintenance</td></tr>
+  <tr><td>Client</td><td>Modern browser, JavaScript/local storage enabled, reachable app URL</td></tr></table>
+  <h3>2.12 Feasibility</h3>
+  <p><b>Technical:</b> mature packages and no frontend build pipeline. <b>Operational:</b> one service hosts pages and API, with a health route. <b>Economic:</b> local SQLite is free; hosted free tiers have limits. <b>Schedule:</b> a small role/state model keeps the MVP manageable. <b>Social:</b> the app supports sharing but members still arrange physical handover and need community moderation rules.</p>
+  <div class="note"><b>Constraint:</b> third-party free hosting can sleep, throttle, or change its limits. The architecture retains a local mode so the core project can still be demonstrated without the cloud service.</div>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Academic execution plan</h2>
+  <p>This six-phase sequence is a recommended evaluation-oriented work plan for a 14–15 week project, not proof that field research or a pilot has already occurred. The exact pilot site, team size, survey responses, consent records, and official CO mapping must be confirmed by the student/team and guide.</p>
+  <h3>Phase 0 — Lock ground rules (before coding)</h3>
+  <ul>
+    <li><b>Scope boundary:</b> non-commercial, politically neutral community circulation—donations, borrowing, returns, swaps, and moderation—not a paid storefront.</li>
+    <li><b>Target community:</b> select one real pilot, such as a school library, reading room, or community group near Bengaluru/Chikkabanavara. This is an example only; confirm the actual site and permission before fieldwork.</li>
+    <li><b>Team and roles:</b> record solo/batch size and assign Survey/Docs, Core App, Auth/Security, and Demo/Annexures. For solo work, keep these as workstreams with a dated contribution log.</li>
+    <li><b>Stack baseline:</b> maintain a low-cost, VS Code/Antigravity-friendly web stack with role checks, validation, and audit logs; keep commerce out of scope.</li>
+  </ul>
+  <h3>Phase 1 — Field evidence and problem framing (weeks 1–5)</h3>
+  <p>Interview librarians, teachers, students, and local readers about discovery, lending, trust/deposit norms, exchanges, loss/damage, and return reminders. Compare WhatsApp groups, spreadsheets, and paper registers: document where each works and what breaks as the community grows. Submit an approved charter with problem statement, inclusion/exclusion scope, feasibility, rough cost/resource estimate, and pilot permission.</p>
+  <p><b>Short stakeholder guide:</b> How do you find a book today? How are requests and due dates tracked? What causes confusion or loss? What information is safe to share? Would you donate, lend, or exchange? How should damaged returns and disputes be handled? Which reminders are useful? Do not collect identifiable data without consent.</p>
+  <h3>Phase 2 — Architecture and data model (weeks 6–8)</h3>
+  <p>Map requirements to entities and permissions. An extended proposal may include member/moderator/admin roles, cover-upload metadata, overdue/dispute flags, privacy-controlled contact reveal, and explicit return-pending/disputed states. These are proposed extensions: the current application has member/librarian roles, no cover uploads, and the simpler status model documented in Implementation. Any extension must specify retention, consent, and dispute access before coding.</p>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Build, pilot, and defense plan</h2>
+  <h3>Phase 3 — Iterative build and verification (weeks 9–11)</h3>
+  <table class="compact"><tr><th>Vertical slice</th><th>Recommended deliverable</th><th>Current status</th></tr>
+  <tr><td>Catalog &amp; Auth</td><td>Registration/login, role gating, searchable listings and filters</td><td>Implemented; cover uploads are not</td></tr>
+  <tr><td>Circulation Loop</td><td>Donation/borrow/swap request, approval, return and condition capture</td><td>Core loop implemented; separate handover/dispute flow is not</td></tr>
+  <tr><td>Trust &amp; Operations</td><td>Overdue/reminder views, dispute notes, CSV, test checklist</td><td>Overview/audit/CSV implemented; reminders/disputes are not</td></tr></table>
+  <p>Verification should record successful and failed cases: concurrent borrow attempts, invalid state jumps, self-request, unauthorized decisions, and oversized/invalid file uploads if uploads are later implemented. Record date, environment, steps, expected/actual result, and evidence. Upload tests are not applicable to the current build and must not be reported as passed.</p>
+  <h3>Phase 4 — Community pilot and annexures (weeks 12–13)</h3>
+  <p>With site permission, seed a small catalog and run a real or simulated request/return cycle. Gather timestamps, session/attendance notes, and before/after feedback. Take photos only with consent and follow privacy rules. Document low-cost hosting, moderation SOP, administrator handoff, credential rotation, backups, and continuity steps supporting SDG 4. If no pilot is conducted, label evidence as simulated; do not invent participant data.</p>
+  <h3>Phase 5 — Report, presentation, and viva (weeks 14–15)</h3>
+  <p>Map chapters to CO1–CO6 only after consulting the official rubric; attach survey sheets, approved charter, Gantt chart, test log, contribution matrix, and pilot evidence where available. Prepare a five-minute demo: three-minute happy path (catalog → request → decision → return) and two-minute failure/recovery path. Prepare honest answers about architecture, privacy without doxxing, harassment moderation, scaling, and current limitations.</p>
+  <h3>Indicative work plan</h3>
+  <table class="compact"><tr><th>Weeks</th><th>Work</th><th>Milestone / evidence</th></tr>
+  <tr><td>1</td><td>Ground rules, pilot shortlist, workstreams</td><td>Scope note and role plan</td></tr>
+  <tr><td>2–5</td><td>Interviews, alternatives, charter, feasibility</td><td>Consent-aware field notes and approved problem</td></tr>
+  <tr><td>6–8</td><td>Requirements, architecture, ER model, threat review</td><td>Reviewed design and state diagram</td></tr>
+  <tr><td>9–11</td><td>Vertical slices, integration, edge-case tests</td><td>Working build and test log</td></tr>
+  <tr><td>12–13</td><td>Pilot/simulation, feedback, handoff plan</td><td>Annexure evidence and sustainability note</td></tr>
+  <tr><td>14–15</td><td>Report, demo rehearsal, viva preparation</td><td>Final report, demo script, contribution record</td></tr></table>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Architecture</h2>
+  <h3>3.1 High-level design</h3>
+  <div class="diagram">Browser (HTML · CSS · Vanilla JavaScript ES modules)
+       │ HTTPS / JSON / Bearer token
+       ▼
+Express 5 server (validation · authentication · authorization · workflows)
+       │
+       ├── SQLite adapter → library.db (local demonstration)
+       └── PostgreSQL pool → hosted persistent database (production)
+
+Render web service hosts API and static public/ assets.</div>
+  <p>The architecture is a conventional three-layer web application. The browser renders pages and gathers user input. Page-specific JavaScript calls a shared API helper that attaches the session token and parses responses. The server validates request data, derives user identity from verified claims, applies business rules, executes database queries, writes audit events, and returns JSON. The database stores the durable source of truth. The same Node process serves static HTML, CSS, JavaScript, and SVG assets.</p>
+  <h3>3.2 Architectural decisions</h3>
+  <p>A static, framework-light frontend was selected to reduce setup and ensure a straightforward project demonstration. Express provides a single deployment artifact and clear API boundaries. A relational database fits the relationships between users, books, transactions, and audit events. The database adapter isolates engine-specific behavior so route logic is not duplicated. Signed bearer tokens keep authentication stateless across requests; live user lookup in middleware also makes account removal effective without waiting for token expiry.</p>
+  <p>The design is intentionally not microservice-based. Splitting this small system into services would add operational complexity without a corresponding scale need. Likewise, no external catalog API is required for core functionality, avoiding API keys, network dependency, and licensing questions during a classroom demonstration.</p>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Frontend structure and UI</h2>
+  <h3>3.3 Screen organization</h3>
+  <table class="compact"><tr><th>Screen</th><th>Main responsibility</th><th>Client module</th></tr>
+  <tr><td><code>index.html</code></td><td>Catalog, search/filter, listing cards, request dialog, informational sections</td><td><code>catalog.js</code></td></tr>
+  <tr><td><code>login.html</code></td><td>Sign-in and member registration</td><td><code>login.js</code></td></tr>
+  <tr><td><code>add-book.html</code></td><td>Create donation, borrow, or exchange listing</td><td><code>add-book.js</code></td></tr>
+  <tr><td><code>my-books.html</code></td><td>Incoming/outgoing requests, loans, and own listings</td><td><code>my-books.js</code></td></tr>
+  <tr><td><code>profile.html</code></td><td>Edit name, email, neighborhood, bio, and password</td><td><code>profile.js</code></td></tr>
+  <tr><td><code>admin.html</code></td><td>Librarian overview, audit events, CSV export</td><td><code>admin.js</code></td></tr></table>
+  <p><code>api.js</code> centralizes token storage/access, authenticated fetch calls, navbar rendering, current-user synchronization, and theme handling. <code>effects.js</code> contains shared toasts, skeleton states, scroll reveals, and motion utilities. A shared stylesheet defines the visual system, responsive breakpoints, forms, cards, navigation, tables, and page-specific overrides.</p>
+  <h3>3.4 Visual and interaction design</h3>
+  <p>The current interface uses a restrained monochrome black/cream palette with system-aware light and dark themes, Inter typography, clear spacing, and square-edged controls. Navigation is centered on wide screens and collapses to a phone menu at narrower widths. The catalog separates owner name from location instead of combining them in one line. On phones, hero text and controls receive a deliberate layout rather than simply shrinking desktop geometry. Motion is native, limited, and responsive to reduced-motion settings; it is not a React dependency.</p>
+  <p>UI refinements were tested against multiple viewport sizes. Buttons and links preserve touch targets, content does not create horizontal page overflow at 320px, and filter controls wrap within the available width. Error and success feedback is presented near the relevant action using accessible toast/alert patterns.</p>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Catalog and listing workflow</h2>
+  <h3>3.5 Catalog discovery</h3>
+  <p>The catalog is the public entry point. It fetches book records from <code>GET /api/books</code> and can constrain them through query parameters for search, listing type, category, status, or the signed-in owner’s own inventory. Search is case-insensitive across title, author, ISBN, and category. The listing card presents book details and separates the owner line from a “Location” line, using a community fallback when the owner has no neighborhood. This improves scanability and avoids implying the neighborhood is part of the person’s name.</p>
+  <p>Filters are combined in the client request rather than locally filtering a stale snapshot. The available-only control narrows results. Empty results have a clear message and a reset action. Loading skeletons reduce perceived delay while the request is in flight. A request action opens a dialog whose options correspond to the listing’s type. Exchange requests additionally need a book offered by the requester; available owned books are shown as candidate offers.</p>
+  <h3>3.6 Listing creation</h3>
+  <p>The listing form captures title, author, category, condition, listing type, and optional ISBN and description. Form-side validation helps the user correct missing fields, but the server repeats all validation. The server assigns the owner from <code>req.user.id</code>; it never trusts an owner ID posted by the browser. A successful listing begins in <code>AVAILABLE</code>. A corresponding audit event is written so the event is discoverable to the librarian.</p>
+  <h3>3.7 Deletion and ownership</h3>
+  <p>Deletion is intentionally narrow. A member can remove their own available listing, and a librarian can perform the administrative action. Once a book has a pending request, active loan, completed exchange, or completed donation claim, deletion is blocked. This preserves transaction history and prevents the catalog’s state from silently erasing an item that another member is relying on.</p>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Circulation state machine</h2>
+  <h3>3.8 Book and transaction states</h3>
+  <div class="diagram">AVAILABLE ── request ──► REQUESTED
+   ▲                         ├── reject ──────────────────────┘
+   │                         ├── approve borrow ─► ACTIVE_LOAN ── return ─┘
+   │                         ├── approve exchange ───────────► EXCHANGED
+   │                         └── approve donation claim ─────► CLAIMED</div>
+  <p>Book state and transaction state represent related but different facts. The book status expresses whether the item is currently available, requested, on loan, exchanged, or claimed. The transaction status expresses the outcome of one request: pending, approved, rejected, or returned. Separating these concepts makes it possible to preserve a transaction record while updating current inventory state.</p>
+  <h3>3.9 Request creation and concurrency</h3>
+  <p>When a request is submitted, the server verifies the listing exists and is still available, checks that requester and owner differ, confirms the requested transaction type matches the listing type, and validates any offered exchange book. In a database transaction, the application inserts a pending transaction and changes the book to requested. If any operation fails, the entire transaction is rolled back. This prevents the common inconsistency in which a request is stored but the listing remains apparently available, or vice versa.</p>
+  <h3>3.10 Owner decision and return</h3>
+  <p>Only the owner or a librarian can decide a pending request. A rejection records the outcome and releases the book back to available. Approval of a borrow sets a due date, defaulting to 14 days and bounded to the supported range of 1–90 days, and changes the book to active loan. Approval of a donation claim marks the book claimed. Approval of exchange updates both involved books as part of the same state transition. A return is permitted only for an approved borrow; the transaction records return time and optional notes/condition and the book returns to available.</p>
+  <p>Rules are checked on every request against the database rather than trusting an old browser view. Conflict responses communicate that the listing may have changed since it was displayed.</p>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — REST API</h2>
+  <h3>3.11 Endpoint groups</h3>
+  <table class="compact"><tr><th>Group</th><th>Routes</th><th>Purpose</th></tr>
+  <tr><td>Health</td><td><code>GET /api/health</code></td><td>Database query plus engine/status report</td></tr>
+  <tr><td>Authentication</td><td><code>POST /api/auth/register</code><br><code>POST /api/auth/login</code><br><code>GET /api/auth/me</code></td><td>Create account, sign in, current identity</td></tr>
+  <tr><td>Profile</td><td><code>PUT /api/auth/profile</code><br><code>PUT /api/auth/password</code></td><td>Update profile or password for current user</td></tr>
+  <tr><td>Books</td><td><code>GET /api/books</code><br><code>GET /api/books/:id</code><br><code>POST /api/books</code><br><code>DELETE /api/books/:id</code></td><td>Discover and manage listings</td></tr>
+  <tr><td>Transactions</td><td><code>POST /api/transactions</code><br><code>GET /api/transactions/my</code><br><code>PATCH /api/transactions/:id/decision</code><br><code>PATCH /api/transactions/:id/return</code></td><td>Request, review, decide, and return</td></tr>
+  <tr><td>Librarian</td><td><code>GET /api/admin/overview</code><br><code>GET /api/admin/audit-logs</code><br><code>GET /api/admin/export-csv</code></td><td>Metrics, oversight, and export</td></tr></table>
+  <h3>3.12 API conventions</h3>
+  <p>Requests and responses use JSON except the CSV export. Protected routes require <code>Authorization: Bearer &lt;token&gt;</code>. Route handlers return ordinary HTTP status codes: 400 for invalid input, 401 for missing/invalid authentication, 403 for insufficient role/ownership, 404 for missing records, 409 for state conflicts, and 500 for unexpected server errors. The shared frontend helper handles token attachment and common response parsing.</p>
+  <p>Endpoints are organized around resources and meaningful actions rather than exposing database tables directly. The transaction decision and return routes express domain operations, allowing the server to validate business meaning in one place. Static assets are served after API routes; unknown <code>/api</code> paths receive a JSON 404 response rather than an HTML page.</p>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Database design</h2>
+  <h3>3.13 Relational entities</h3>
+  <table class="compact"><tr><th>Entity</th><th>Representative fields</th><th>Purpose</th></tr>
+  <tr><td>users</td><td>id, name, email, password_hash, role, neighborhood, bio, created_at</td><td>Accounts and public owner identity</td></tr>
+  <tr><td>books</td><td>id, title, author, isbn, category, condition, listing_type, status, owner_id, description</td><td>Inventory and current availability</td></tr>
+  <tr><td>transactions</td><td>id, book_id, requester_id, type, offered_book_id, status, due_date, returned_at, notes</td><td>Request and circulation history</td></tr>
+  <tr><td>audit_logs</td><td>id, actor_id, action, target_type, target_id, details, created_at</td><td>Operational activity trail</td></tr></table>
+  <h3>3.14 Relationships and constraints</h3>
+  <p>One user may own many books. One user may create many transactions as requester. One book may be referenced by many historical transactions. An exchange can reference a second offered book. Audit rows reference actors where available. Primary keys identify rows; the user email is unique; role, condition, listing type, book status, and transaction type/status are constrained to supported values. Foreign keys enforce references and define the expected cascade or set-null behavior.</p>
+  <p>SQLite and PostgreSQL have separate DDL files because identity columns, date types, and a few SQL behaviors differ. Both schemas describe the same logical model. A profile bio migration is applied during startup if it is missing. Timestamps use the database’s timestamp representation and are returned to the client for display.</p>
+  <h3>3.15 Why relational storage fits</h3>
+  <p>The system’s data is strongly connected and benefits from referential integrity: a transaction should not point to an unknown user or book, and an audit entry should identify an actor when possible. Transactions support atomic changes across related rows. A relational model also makes aggregate librarian metrics and join-based views practical without duplicating owner names throughout the books table. The schema therefore balances normalized identity with query-friendly operational records.</p>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Database adapter</h2>
+  <h3>3.16 Shared asynchronous interface</h3>
+  <p><code>db/database.js</code> exports a database object with <code>get</code>, <code>all</code>, <code>run</code>, <code>transaction</code>, and <code>close</code> methods. Route code awaits these methods regardless of the selected engine. When <code>DATABASE_URL</code> is present, a PostgreSQL pool is created; otherwise, the local SQLite file is opened. This allows local demonstrations to run without a cloud database and production data to persist independently of the web process.</p>
+  <h3>3.17 SQL adaptation</h3>
+  <p>Application SQL uses positional question-mark placeholders. The PostgreSQL adapter translates them to numbered <code>$1</code>, <code>$2</code>, and so on while avoiding replacements inside simple single-quoted string literals. All user-provided values remain parameters; the conversion is not string interpolation of request values. PostgreSQL inserts append <code>RETURNING id</code> when needed so callers receive a normalized insert result similar to SQLite.</p>
+  <h3>3.18 Atomic execution</h3>
+  <p>PostgreSQL transactions obtain a dedicated client, send <code>BEGIN</code>, execute the callback using that client, and commit or rollback before releasing the client. SQLite uses <code>BEGIN IMMEDIATE</code>, explicit commit/rollback, foreign-key enforcement, and WAL mode. A promise queue serializes local write transactions to avoid overlapping operations on one synchronous SQLite connection. Business routes pass the transaction-scoped executor to all related writes so an audit row and state transition can commit together when required.</p>
+  <h3>3.19 Seeding</h3>
+  <p>The seed module populates demonstration users, books, transactions, and audit events when the database has no users. Seeding is idempotent by checking whether the user table is already populated. This makes the first-run experience useful while preserving real records on subsequent server starts. Sample accounts are documented for controlled evaluation; they should not be treated as production credentials.</p>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Authentication and security</h2>
+  <h3>3.20 Registration and login</h3>
+  <p>Registration trims and validates the name, normalizes email to lowercase, checks a basic email format, and requires a minimum password length. Duplicate email returns a conflict response. Passwords are hashed with bcryptjs using ten salt rounds; plaintext passwords are never stored. Registration assigns the member role in server code. Login fetches the account and compares the password with the stored hash. A successful login creates a signed HS256 JSON Web Token that expires after eight hours.</p>
+  <h3>3.21 Authentication and authorization</h3>
+  <p><code>requireAuth</code> extracts a bearer token, verifies signature and expiry, reads the subject, then retrieves the current user row. That database lookup means a token for a deleted account is rejected. The middleware attaches a sanitized user to the request. A separate role guard protects librarian routes. Resource handlers also check ownership: a member cannot decide another owner’s request or delete another person’s listing. Role checks and ownership checks are performed server-side, not inferred from hidden buttons.</p>
+  <h3>3.22 Additional controls</h3>
+  <ul>
+    <li>Helmet configures secure HTTP headers and a content security policy for the app’s script, style, image, and font sources.</li>
+    <li>CORS middleware is enabled; authentication endpoints are throttled at 60 attempts per 15-minute window.</li>
+    <li>JSON request bodies are capped at 100 KB; malformed JSON receives a controlled 400 response.</li>
+    <li>Database statements are parameterized; enums and input lengths/ranges are checked.</li>
+    <li>CSV cells beginning with formula characters are prefixed to reduce spreadsheet injection risk.</li>
+    <li>Secrets and database connection strings are configured through environment variables.</li>
+  </ul>
+  <p>These measures reduce common risks, but they do not constitute a formal security certification or penetration test. Production operators must still use strong secrets, protect database credentials, monitor logs, and update dependencies.</p>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Interface and accessibility</h2>
+  <h3>3.23 Shared interaction patterns</h3>
+  <p>The navigation bar reflects the current session and role; it provides sign-in/out and role-appropriate navigation. A shared theme control remembers the user’s preference and supports device, light, and dark modes. Forms use labels, native controls, required-field cues, and validation messages. Toasts provide concise asynchronous feedback. Skeleton states indicate that catalog content is loading. Empty states explain when filters return no books and provide a reset action.</p>
+  <h3>3.24 Responsive behavior</h3>
+  <p>Desktop navigation is centered independently of the brand and account controls. At tablet and phone widths, navigation becomes a toggleable menu. Page content uses flexible widths and grid breakpoints; tables are placed in scrollable wrappers where needed. The catalog mobile hero uses more compact typography, left alignment, separated calls to action, and compact filtering controls. At narrow phone widths the two hero actions stack to avoid cramped labels. These choices preserve the information hierarchy rather than merely scaling every desktop element.</p>
+  <h3>3.25 Motion and accessibility</h3>
+  <p>Motion uses CSS and vanilla JavaScript. The catalog heading’s character effect is implemented with per-character spans nested inside non-breaking word spans. On mobile, the requested sentence is split into two deliberate line groups—“A shared library for” and “readers in every neighborhood.”—so the word “readers” remains intact. Its accessible label exposes the full sentence to assistive technology. Other hero and community copy may use scroll-linked reveal effects, but the body paragraph is not scrambled. The system uses a reduced-motion media query to suppress non-essential movement.</p>
+  <p>Accessibility remains an area for ongoing review: keyboard testing, screen-reader verification, contrast measurement, focus order, modal focus management, and WCAG conformance testing should be repeated as the UI evolves.</p>
+</section>
+
+<section class="page">
+  <h2>3. Implementation — Audit, deployment, and operations</h2>
+  <h3>3.26 Audit logging</h3>
+  <p>Audit events record an actor, action, target type/identifier, details, and time. Events include user registration and login, book creation and deletion, request creation, approval/rejection, exchange completion, donation claim, return, and CSV export. Audit data supports operational review and helps explain how a listing reached its current state. It is not a substitute for a tamper-proof compliance ledger; database administrators can still alter records.</p>
+  <h3>3.27 Deployment</h3>
+  <p>The production app is hosted on Render and auto-deploys from the GitHub <code>main</code> branch. Neon PostgreSQL provides persistent storage. The Render blueprint specifies the Node environment, install/start commands, health check path, and secret/environment configuration. The app initializes schema and seeds only if needed at startup. The production health endpoint returns status, database engine, and timestamp after performing a database query.</p>
+  <h3>3.28 Local operation</h3>
+  <pre>npm install
+npm start
+# open http://localhost:3000</pre>
+  <p>Without <code>DATABASE_URL</code>, the app selects SQLite. Developers can run the server locally, use the pre-seeded demo accounts, and inspect the database file. Environment files should remain private. The project’s current npm test command is a placeholder, so the browser and API verification evidence in this report comes from explicit syntax, responsive, endpoint, and workflow checks rather than a mature automated unit-test suite.</p>
+  <h3>3.29 Source control practice</h3>
+  <p>The repository has existing <code>main</code>, <code>develop</code>, and <code>frontend/ui</code> branches. Production follows main. Recent UI and bug-fix changes were synchronized to existing branches without force-pushing branch history. A stronger future workflow would add pull-request review, automated tests, linting, dependency checks, and preview deployments before production promotion.</p>
+</section>
+
+<section class="page">
+  <h2>4. Results — Website evidence</h2>
+  <p>The deployed catalog is the primary public entry point and demonstrates the project’s current visual system, responsive navigation, search/filter surface, book cards, and sharing workflow. The following image was captured from the live Render site during report preparation. It is included as product evidence, not as a wireframe.</p>
+  <figure class="figure">
+    <img src="report-assets/catalog-desktop.png" alt="CommunityLib catalog page in a desktop browser">
+    <figcaption>Figure 1. Live catalog in a desktop viewport. The catalog presents the CommunityLib hero, discovery controls, and available book listings.</figcaption>
+  </figure>
+  <p>The screenshot reflects a deployed page at report time. Catalog records can change as members add, request, return, or remove books. This report therefore describes the system’s behavior and interface structure rather than treating the visible seed data as fixed project output.</p>
+  <h3>4.1 Catalog result</h3>
+  <p>The catalog supports search and multiple filters, clearly identifies listing type and availability, and shows owner location separately. A visitor can discover books without first signing in; an authenticated user is required for a request. The same display adapts to a small viewport, preserving the primary actions rather than hiding the main purpose below excessive hero whitespace.</p>
+</section>
+
+<section class="page">
+  <h2>4. Results — Phone and account views</h2>
+  <figure class="figure">
+    <img src="report-assets/catalog-mobile.png" alt="CommunityLib catalog page displayed on a phone-sized screen">
+    <figcaption>Figure 2. Live catalog rendered at a phone-sized viewport. The responsive version reorganizes navigation, hero content, filters, and book cards for a narrow screen.</figcaption>
+  </figure>
+  <p>The phone layout was checked at 390px and 320px viewport widths. Tests confirmed that document width does not exceed the viewport, the hero action buttons remain within the screen, navigation behaves as a mobile menu, and the heading uses two explicit line groups. At very narrow widths, actions stack rather than compressing their labels. The listing grid becomes a single column so book metadata remains readable.</p>
+  <figure class="figure">
+    <img src="report-assets/librarian-dashboard.png" alt="CommunityLib librarian dashboard showing overview metrics and recent audit activity">
+    <figcaption>Figure 3. Live librarian dashboard captured after sign-in with the documented demo librarian role. It presents summary metrics, audit activity, and the CSV export action.</figcaption>
+  </figure>
+  <p>The dashboard screenshot uses demonstration data. Images are snapshots, not substitutes for keyboard, assistive-technology, or visual regression testing. Live listings and audit rows can change independently of this static report.</p>
+</section>
+
+<section class="page">
+  <h2>4. Results — Implemented capabilities</h2>
+  <h3>4.2 Feature outcomes</h3>
+  <table class="compact"><tr><th>Area</th><th>Observed project outcome</th><th>Evidence source</th></tr>
+  <tr><td>Catalog</td><td>Search and category/type/availability filtering with listing cards</td><td>Browser checks; live catalog screenshot</td></tr>
+  <tr><td>Member account</td><td>Register, log in, update profile/password, sign out</td><td>Auth routes and browser workflow</td></tr>
+  <tr><td>Listing</td><td>Create donation, borrow, or exchange listing</td><td>Book API and add-book UI</td></tr>
+  <tr><td>Request</td><td>Submit pending request; prevent self-request and unavailable duplicates</td><td>Transaction route and conflict checks</td></tr>
+  <tr><td>Decision</td><td>Owner/librarian approves or rejects</td><td>Ownership/RBAC checks and state update</td></tr>
+  <tr><td>Return</td><td>Record return time, condition, and notes; restore availability</td><td>Return route and full lifecycle verification</td></tr>
+  <tr><td>Administration</td><td>Metrics, audit trail, and CSV export</td><td>Librarian-only endpoints and dashboard UI</td></tr>
+  <tr><td>Persistence</td><td>SQLite locally and PostgreSQL in production</td><td>Adapter configuration; live health response</td></tr></table>
+  <p>These results show functional breadth across user-facing and administrative paths. The product supports the core lifecycle from listing through return, not just isolated screens. The results do not claim a measured user-study improvement, production-scale throughput, or formal security certification; those require dedicated experiments and external review.</p>
+  <h3>4.3 Representative end-to-end scenario</h3>
+  <p>A member adds a borrowable title. Another member finds it in the catalog and submits a borrow request. The transaction is stored as pending, and the book is no longer shown as freely available. The owner reviews the incoming request and approves it with a due date. The listing becomes an active loan. After the physical book is returned, the owner records its condition and optional notes; the system records return time and reopens availability. Audit events record the important steps.</p>
+</section>
+
+<section class="page">
+  <h2>4. Results — Verification and quality checks</h2>
+  <h3>4.4 Verification strategy</h3>
+  <p>Verification used syntax checks, direct API requests, browser checks at desktop/mobile sizes, live health checks, and complete workflow exercises. The main goal was to test both successful operations and rejected operations. Since the configured npm test script is a placeholder, no claim is made that a CI unit-test suite is running. A future test framework should encode the manual checks in repeatable automated suites.</p>
+  <table class="compact"><tr><th>Check</th><th>Expected behavior</th><th>Recorded result</th></tr>
+  <tr><td>Health</td><td>Return <code>ok</code> and selected database mode</td><td>Passed locally and live</td></tr>
+  <tr><td>Unauthenticated mutation</td><td>Reject protected create operation with 401</td><td>Passed in recorded API verification</td></tr>
+  <tr><td>Member admin access</td><td>Reject librarian endpoint with 403</td><td>Passed in recorded API verification</td></tr>
+  <tr><td>Duplicate/unavailable request</td><td>Reject with conflict; do not corrupt state</td><td>Passed in recorded API verification</td></tr>
+  <tr><td>Self-request</td><td>Reject request for own listing</td><td>Passed in recorded API verification</td></tr>
+  <tr><td>Complete loan lifecycle</td><td>List → request → approve → return → available</td><td>Passed in recorded API verification</td></tr>
+  <tr><td>Responsive layout</td><td>No horizontal overflow at phone/desktop widths</td><td>Browser checks passed at 320, 390, and 1440px</td></tr>
+  <tr><td>Profile update</td><td>Persist validated profile fields</td><td>Regression fixed and live request verified</td></tr></table>
+  <p>Recorded backend verification reported seven end-to-end API/database checks on local SQLite and the live PostgreSQL deployment. Subsequent browser checks validated theme behavior, centered desktop navigation, footer controls, mobile overflow, catalog owner/location presentation, and motion behavior. The profile route’s stale reference to a removed photo field was corrected; live profile saves were then verified.</p>
+</section>
+
+<section class="page">
+  <h2>4. Results — Deployment and limitations</h2>
+  <h3>4.5 Production status</h3>
+  <p>The hosted service is available at <code>https://community-lib-1bcp308.onrender.com</code>. Its health route reports PostgreSQL as the active database and performs a database query before returning success. Render auto-deploys from <code>main</code>. The production database is Neon PostgreSQL. The deployment avoids relying on the web container’s local filesystem for durable records.</p>
+  <h3>4.6 Limitations affecting results</h3>
+  <ul>
+    <li>The project’s npm test script still exits with “no test specified”; custom verification is not equivalent to comprehensive automated tests.</li>
+    <li>No formal load, concurrency stress, accessibility conformance, or penetration test has been performed.</li>
+    <li>Rate limiting is in-memory and best suited to the current single-instance deployment.</li>
+    <li>There is no refresh-token or token-revocation workflow, email confirmation, or password-reset process.</li>
+    <li>Donation and exchange are considered complete when approved; the application does not record a separate handover confirmation.</li>
+    <li>Book listing edits, image uploads, email notifications, and overdue fines are not implemented.</li>
+    <li>Third-party free hosting and font/CDN availability can affect first load and runtime behavior.</li>
+  </ul>
+  <p>These limitations are not failures of the implemented scope but define where the current system stops. They matter when evaluating suitability: CommunityLib is appropriate for a small educational/community demonstration and initial pilot, but a larger real-world deployment would need operational, privacy, testing, and governance enhancements.</p>
+  <div class="note"><b>Result interpretation:</b> feature completion demonstrates feasibility and workflow integrity; it does not establish long-term community adoption, measured educational impact, or high-scale performance.</div>
+</section>
+
+<section class="page">
+  <h2>5. Conclusion &amp; Future Work — Conclusion</h2>
+  <h3>5.1 Conclusion</h3>
+  <p>CommunityLib demonstrates how a focused web application can make neighborhood book sharing more visible and manageable. It combines a searchable catalog with donation, borrowing, return, and exchange workflows. User-facing pages are connected to a server-side REST API, and the server enforces authorization, data validation, and state transitions. The relational model preserves relationships between people, books, requests, and audit events.</p>
+  <p>The implementation meets the project’s core academic objective: provide a working digital platform for managing community book circulation. Its strongest technical contribution is the way it treats circulation as a controlled lifecycle rather than a collection of unrelated form submissions. Atomic request, decision, and return operations reduce inconsistent states. Owner and librarian permissions model real responsibilities. Audit records make significant actions reviewable.</p>
+  <p>The dual-database adapter supports both offline/local demonstration and hosted persistent use without maintaining two versions of the application. The responsive UI supports desktop and phone use, while the live deployment demonstrates practical integration of frontend, backend, database, and hosting. The project aligns with SDG 4 by reducing friction in access to educational resources, though actual social impact should be evaluated through a pilot rather than assumed from software availability alone.</p>
+  <p>Overall, the system is a usable minimum viable community platform and a sound foundation for further engineering. Its limitations—especially test automation, recovery/security lifecycle, notification, handover confirmation, and operational scalability—are clear and actionable.</p>
+  <h3>5.2 Learning outcomes</h3>
+  <p>The project applies requirement decomposition, relational modeling, SQL constraints, API design, middleware, password hashing, JWT authentication, role-based authorization, transaction boundaries, responsive UI, accessibility-aware motion, deployment configuration, and browser/API verification. It also illustrates why client-side appearance and server-side authority must be separated.</p>
+</section>
+
+<section class="page">
+  <h2>5. Conclusion &amp; Future Work — Roadmap</h2>
+  <h3>5.3 Prioritized future work</h3>
+  <table class="compact"><tr><th>Priority</th><th>Enhancement</th><th>Value and design notes</th></tr>
+  <tr><td>1</td><td>Automated tests and CI</td><td>Unit, API integration, and browser tests for state rules, permissions, regressions, and deployment gates.</td></tr>
+  <tr><td>2</td><td>Account recovery and session controls</td><td>Email verification, secure password reset, token revocation/rotation, and session management.</td></tr>
+  <tr><td>3</td><td>Handover confirmation</td><td>Explicit pickup/receipt confirmation for donation and exchange, reducing ambiguity after approval.</td></tr>
+  <tr><td>4</td><td>Notifications</td><td>Opt-in email or in-app notifications for requests, decisions, due dates, and returns.</td></tr>
+  <tr><td>5</td><td>Listing maintenance</td><td>Owner edits for available books, safe image upload with MIME/size limits, and richer bibliographic details.</td></tr>
+  <tr><td>6</td><td>Operational scale</td><td>Shared rate-limit storage, backups, structured monitoring, database migrations, and capacity testing.</td></tr>
+  <tr><td>7</td><td>Accessibility and research</td><td>WCAG audit, keyboard/modal review, assistive-tech testing, and community pilot/user feedback.</td></tr></table>
+  <h3>5.4 Longer-term possibilities</h3>
+  <p>A future community pilot could measure listing-to-request conversion, time to find a title, completion/return rates, and user-reported barriers. Such evaluation should use privacy-conscious methods and compare against a baseline without overstating causal impact. Integration with school libraries could add controlled groups, librarian moderation, and import/export formats. Geographical search might be introduced only with explicit privacy choices and coarse location semantics; precise home addresses should not be displayed publicly. A mobile installable experience could be considered after validating demand.</p>
+  <p>Future development should preserve the project’s core principles: no unnecessary commercial mechanics, server-side integrity, transparent permissions, accessible interfaces, and an offline/local path for demonstration. Enhancements should be prioritized by evidence from users and operations rather than by feature count.</p>
+</section>
+
+<section class="page">
+  <h2>References, glossary, and project links</h2>
+  <h3>References</h3>
+  <ol>
+    <li>United Nations. <i>Sustainable Development Goal 4: Quality Education.</i> https://sdgs.un.org/goals/goal4</li>
+    <li>Node.js Documentation. https://nodejs.org/docs/</li>
+    <li>Express Documentation. https://expressjs.com/</li>
+    <li>SQLite Documentation. https://www.sqlite.org/docs.html</li>
+    <li>PostgreSQL Documentation. https://www.postgresql.org/docs/</li>
+    <li>JSON Web Token (JWT), RFC 7519. https://www.rfc-editor.org/rfc/rfc7519</li>
+    <li>OWASP. Authentication Cheat Sheet and SQL Injection Prevention Cheat Sheet. https://cheatsheetseries.owasp.org/</li>
+    <li>World Wide Web Consortium. Web Content Accessibility Guidelines (WCAG) 2.2. https://www.w3.org/TR/WCAG22/</li>
+    <li>CommunityLib source repository and implementation files, accessed 24 December 2026. https://github.com/rishi-jayaram/community-lib-1bcp308</li>
+  </ol>
+  <h3>Glossary</h3>
+  <table class="compact"><tr><th>Term</th><th>Meaning in this project</th></tr>
+  <tr><td>RBAC</td><td>Role-based access control; permissions based on member or librarian role.</td></tr>
+  <tr><td>JWT</td><td>Signed bearer token used to authenticate API requests.</td></tr>
+  <tr><td>Atomic transaction</td><td>Database operation that commits all related changes or rolls them all back.</td></tr>
+  <tr><td>Audit event</td><td>Recorded action with actor, target, details, and time.</td></tr>
+  <tr><td>Responsive UI</td><td>Interface layout that adapts to different viewport sizes.</td></tr></table>
+  <div class="note"><b>Project links</b><br>Live: https://community-lib-1bcp308.onrender.com<br>Health: https://community-lib-1bcp308.onrender.com/api/health<br>Repository: https://github.com/rishi-jayaram/community-lib-1bcp308</div>
+  <p class="small">Prepared from the project source and deployed application state available on 24 December 2026. Screenshots are snapshots and may differ from later live content.</p>
+</section>
+
+</body>
+</html>

@@ -91,7 +91,9 @@ if (isPostgres) {
   };
 } else {
   const Database = require('better-sqlite3');
-  const DB_PATH = path.join(__dirname, '..', 'library.db');
+  const DB_PATH = process.env.SQLITE_DB_PATH
+    ? path.resolve(process.env.SQLITE_DB_PATH)
+    : path.join(__dirname, '..', 'library.db');
   const SCHEMA_PATH = path.join(__dirname, 'schema.sql');
 
   const sqlite = new Database(DB_PATH);

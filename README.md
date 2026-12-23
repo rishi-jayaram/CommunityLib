@@ -38,11 +38,42 @@ npm start
 
 Open **http://localhost:3000** in your browser.
 
-To reset and re-seed the local SQLite database anytime:
+The app uses the local `library.db` SQLite file when `DATABASE_URL` is not set. Never place production secrets in source control.
+
+To reset and re-seed the local SQLite database, stop the server first, then run:
 
 ```bash
-rm -f library.db && npm run seed
+# macOS / Linux
+rm -f library.db library.db-shm library.db-wal
+npm run seed
 ```
+
+---
+
+## Verification
+
+Run the automated API integration test against an isolated temporary SQLite database:
+
+```bash
+npm test
+```
+
+The test starts a local server and checks health, registration validation and role assignment, authentication/RBAC, book creation, concurrent borrow-request conflicts, owner-only decisions, invalid premature returns, the full approve/return lifecycle, librarian audit, and CSV export. It does not write to the demo `library.db` or the live production database. For additional checks, use `npm start` and open the catalog at `http://localhost:3000`; verify the member and librarian workflows in a browser.
+
+---
+
+## Project Report
+
+The report files and captured website evidence are in `docs/`:
+
+* `docs/CommunityLib_Project_Report.pdf` — paginated report (starts with an index page; no cover page).
+* `docs/CommunityLib_Project_Report.docx` — editable Word conversion of the final PDF.
+* `docs/CommunityLib_Project_Report.html` — editable HTML source.
+* `docs/report-assets/` — catalog desktop/mobile and librarian dashboard screenshots.
+
+The report includes the six-phase academic work plan at the start of **Implementation**, system requirements for users and operators, results, and future work. Proposed activities and unimplemented features are identified separately from verified app capabilities.
+
+The report index points to: Introduction (page 3), System Requirements (page 7), Implementation (page 11), Results (page 23), and Conclusion & Future Work (page 29).
 
 ---
 

@@ -892,6 +892,22 @@ body::before {
   text-decoration: none;
 }
 .site-footer-links { display: flex; flex-wrap: wrap; gap: 1rem; }
+.site-footer-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+.footer-action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: var(--radius-pill);
+  color: #ffffff !important;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: background-color 0.2s ease, transform 0.18s ease;
+}
+.footer-action-link:hover { background: rgba(255, 255, 255, 0.14); transform: translateY(-1px); }
 .site-footer a { color: rgba(255, 255, 255, 0.78); text-decoration: none; }
 .site-footer a:hover { color: #ffffff; }
 .site-footer-note { width: 100%; color: rgba(255, 255, 255, 0.6); font-size: 0.8rem; border-top: 1px solid var(--primary-border); padding-top: 1rem; margin-top: 0.4rem; }
@@ -1037,8 +1053,7 @@ body .border-slate-200 { border-color: var(--border) !important; }
     flex-wrap: nowrap;
   }
   .nav-user-name, .nav-user .role-badge { display: none; }
-  .theme-toggle { width: 38px; min-width: 38px; height: 38px; padding: 0; }
-  .theme-toggle-label { display: none; }
+  .theme-toggle { min-height: 40px; padding: 0.4rem 0.75rem; }
   .nav-user .btn-nav-outline { padding: 0.45rem 0.7rem; font-size: 0.76rem; white-space: nowrap; }
   .nav-auth-full { display: none; }
   .nav-auth-compact { display: inline; }
@@ -1118,6 +1133,7 @@ body .border-slate-200 { border-color: var(--border) !important; }
   .site-footer { padding: 1.6rem 1rem calc(1.2rem + env(safe-area-inset-bottom)); }
   .site-footer-inner { display: grid; grid-template-columns: 1fr; gap: 0.85rem; }
   .site-footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 0.8rem; }
+  .site-footer-actions { gap: 0.55rem; }
   .site-footer-note { font-size: 0.74rem; line-height: 1.45; }
   .rb-toast-stack { right: 0.7rem; bottom: calc(0.7rem + env(safe-area-inset-bottom)); max-width: calc(100vw - 1.4rem); }
 }

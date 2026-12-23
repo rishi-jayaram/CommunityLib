@@ -71,7 +71,7 @@ The report files and captured website evidence are in `docs/`:
 * `docs/CommunityLib_Project_Report.html` — editable HTML source.
 * `docs/report-assets/` — catalog desktop/mobile and librarian dashboard screenshots.
 
-The report includes the six-phase academic work plan at the start of **Implementation**, system requirements for users and operators, results, and future work. Proposed activities and unimplemented features are identified separately from verified app capabilities.
+The report includes the six-phase academic work plan at the start of **Implementation**, system requirements for users and operators, results, and future work. Proposed activities and unimplemented features are identified separately from verified app capabilities. The librarian dashboard also groups audit events into Accounts, Book listings, Circulation, Operations, and Other filters.
 
 The report index points to: Introduction (page 3), System Requirements (page 7), Implementation (page 11), Results (page 23), and Conclusion & Future Work (page 29).
 

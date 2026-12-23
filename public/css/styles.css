@@ -299,6 +299,23 @@ main { flex: 1; }
   white-space: nowrap;
 }
 
+.audit-filter[aria-pressed="true"] {
+  background: var(--primary-wash);
+  border-color: var(--primary-border);
+  color: var(--primary-deep);
+}
+
+.audit-filter-count {
+  display: inline-flex;
+  min-width: 1.35rem;
+  justify-content: center;
+  margin-left: 0.2rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  font-variant-numeric: tabular-nums;
+}
+
 .status-AVAILABLE { background: #d9f6f3; color: #0d6b63; }
 .status-REQUESTED { background: #fff0c2; color: #7a5200; }
 .status-ACTIVE_LOAN { background: var(--primary-soft); color: var(--primary-deep); }

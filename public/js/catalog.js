@@ -95,7 +95,8 @@ function renderBooks(books) {
               }
               <div class="pt-2 text-xs text-slate-600 space-y-1">
                 <div><strong>Condition:</strong> ${escapeHtml(book.condition)}</div>
-                <div><strong>Owner:</strong> ${escapeHtml(book.owner_name)} (${escapeHtml(book.owner_neighborhood || 'Community')})</div>
+                <div><strong>Owner:</strong> ${escapeHtml(book.owner_name)}</div>
+                <div><strong>Location:</strong> ${escapeHtml(book.owner_neighborhood || 'Community')}</div>
                 ${book.isbn ? `<div><strong>ISBN:</strong> ${escapeHtml(book.isbn)}</div>` : ''}
               </div>
             </div>

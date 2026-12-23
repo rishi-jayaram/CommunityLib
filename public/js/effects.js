@@ -98,8 +98,50 @@ function initScrollReveal() {
   }
 }
 
+function initSplitText() {
+  const headings = document.querySelectorAll('.wa-hero .wa-display, .wa-page-hero h1.wa-h2');
+  if (!headings.length) return;
+
+  const reduced = reduceMotion();
+  const canObserve = 'IntersectionObserver' in window && !reduced;
+  const reveal = canObserve ? new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('split-text--visible');
+      reveal.unobserve(entry.target);
+    });
+  }, { threshold: 0.1, rootMargin: '-100px' }) : null;
+
+  headings.forEach((heading) => {
+    const text = heading.textContent || '';
+    heading.setAttribute('aria-label', text);
+    heading.classList.add('split-text');
+    heading.replaceChildren();
+
+    Array.from(text).forEach((character, index) => {
+      const char = document.createElement('span');
+      const inner = document.createElement('span');
+      char.className = 'split-text__char';
+      char.setAttribute('aria-hidden', 'true');
+      char.style.setProperty('--split-delay', `${index * 50}ms`);
+      inner.className = 'split-text__inner';
+      inner.textContent = character;
+      char.appendChild(inner);
+      heading.appendChild(char);
+    });
+
+    if (!canObserve) {
+      heading.classList.add('split-text--reduced');
+      heading.classList.add('split-text--visible');
+    } else {
+      reveal.observe(heading);
+    }
+  });
+}
+
 function initEffects() {
   initScrollReveal();
+  initSplitText();
 }
 
 if (document.readyState === 'loading') {

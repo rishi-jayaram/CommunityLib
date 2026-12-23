@@ -120,7 +120,7 @@ AVAILABLE ──(request)──► REQUESTED ──(approve borrow)──► ACT
 │   ├── add-book.html       # Donate / list a book
 │   ├── my-books.html       # Incoming/outgoing requests, returns & listed books
 │   ├── admin.html          # Librarian dashboard, audit trail & CSV export
-│   ├── login.html          # Sign in / register with demo credential helper
+│   ├── login.html          # Sign in / register (no demo credentials shown)
 │   ├── css/styles.css      # Offline-safe styling
 │   ├── js/                 # API client, page scripts & motion effects.js
 │   └── assets/             # Friendly 3D-style hero illustration (SVG)

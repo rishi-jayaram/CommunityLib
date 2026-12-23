@@ -29,7 +29,7 @@ app.use(
         scriptSrc: ["'self'", 'https://cdn.tailwindcss.com'],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-        imgSrc: ["'self'", 'https:', 'data:']
+        imgSrc: ["'self'", 'data:']
       }
     }
   })
@@ -62,7 +62,6 @@ function sanitizeUser(userRow) {
     role: userRow.role,
     neighborhood: userRow.neighborhood,
     bio: userRow.bio || '',
-    profile_photo_url: userRow.profile_photo_url || '',
     created_at: userRow.created_at
   };
 }
@@ -130,7 +129,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
   );
 
   const user = await db.get(
-    'SELECT id, name, email, role, neighborhood, bio, profile_photo_url, created_at FROM users WHERE id = ?',
+    'SELECT id, name, email, role, neighborhood, bio, created_at FROM users WHERE id = ?',
     [result.lastInsertRowid]
   );
 
@@ -172,7 +171,6 @@ app.put('/api/auth/profile', requireAuth, async (req, res) => {
   const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const neighborhood = typeof req.body?.neighborhood === 'string' ? req.body.neighborhood.trim() : '';
   const bio = typeof req.body?.bio === 'string' ? req.body.bio.trim() : '';
-  const photoUrl = typeof req.body?.profile_photo_url === 'string' ? req.body.profile_photo_url.trim() : '';
 
   if (name.length < 2 || name.length > 100) {
     return res.status(400).json({ error: 'Name must be between 2 and 100 characters' });
@@ -198,9 +196,9 @@ app.put('/api/auth/profile', requireAuth, async (req, res) => {
   try {
     await db.run(
       `UPDATE users
-       SET name = ?, email = ?, neighborhood = ?, bio = ?, profile_photo_url = ?
+       SET name = ?, email = ?, neighborhood = ?, bio = ?
        WHERE id = ?`,
-      [name, email, neighborhood || null, bio || null, photoUrl || null, req.user.id]
+      [name, email, neighborhood || null, bio || null, req.user.id]
     );
   } catch (err) {
     if (err.code === '23505' || /unique constraint/i.test(err.message || '')) {
@@ -210,7 +208,7 @@ app.put('/api/auth/profile', requireAuth, async (req, res) => {
   }
 
   const user = await db.get(
-    'SELECT id, name, email, role, neighborhood, bio, profile_photo_url, created_at FROM users WHERE id = ?',
+    'SELECT id, name, email, role, neighborhood, bio, created_at FROM users WHERE id = ?',
     [req.user.id]
   );
   await writeAudit(user.id, 'USER_PROFILE_UPDATED', 'user', user.id, 'Member updated profile details.');

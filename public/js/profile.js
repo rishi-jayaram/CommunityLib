@@ -18,20 +18,8 @@ else {
     element.className = `alert alert-${type}`;
   }
 
-  function paintAvatar(url, name) {
-    avatar.replaceChildren();
-    if (url) {
-      const image = document.createElement('img');
-      image.src = url;
-      image.alt = `${name || 'Your'} profile photo`;
-      image.referrerPolicy = 'no-referrer';
-      image.addEventListener('error', () => {
-        avatar.textContent = (name || 'CL').trim().charAt(0).toUpperCase() || 'CL';
-      }, { once: true });
-      avatar.appendChild(image);
-    } else {
-      avatar.textContent = (name || 'CL').trim().charAt(0).toUpperCase() || 'CL';
-    }
+  function paintAvatar(name) {
+    avatar.textContent = (name || 'CL').trim().charAt(0).toUpperCase() || 'CL';
   }
 
   function fillProfile(profile) {
@@ -39,23 +27,19 @@ else {
     document.getElementById('profileEmail').value = profile.email || '';
     document.getElementById('profileNeighborhood').value = profile.neighborhood || '';
     bioInput.value = profile.bio || '';
-    document.getElementById('profilePhotoUrl').value = profile.profile_photo_url || '';
     document.getElementById('profileDisplayName').textContent = profile.name || 'Your profile';
     document.getElementById('profileDisplayEmail').textContent = profile.email || '';
     document.getElementById('bioCount').textContent = `${bioInput.value.length} / 500`;
-    paintAvatar(profile.profile_photo_url, profile.name);
+    paintAvatar(profile.name);
   }
 
   fillProfile(user);
   bioInput.addEventListener('input', () => {
     document.getElementById('bioCount').textContent = `${bioInput.value.length} / 500`;
   });
-  document.getElementById('profilePhotoUrl').addEventListener('input', (event) => {
-    paintAvatar(event.target.value.trim(), document.getElementById('profileName').value);
-  });
   document.getElementById('profileName').addEventListener('input', (event) => {
     document.getElementById('profileDisplayName').textContent = event.target.value || 'Your profile';
-    if (!document.getElementById('profilePhotoUrl').value.trim()) paintAvatar('', event.target.value);
+    paintAvatar(event.target.value);
   });
 
   profileForm.addEventListener('submit', async (event) => {
@@ -70,8 +54,7 @@ else {
           name: document.getElementById('profileName').value,
           email: document.getElementById('profileEmail').value,
           neighborhood: document.getElementById('profileNeighborhood').value,
-          bio: bioInput.value,
-          profile_photo_url: document.getElementById('profilePhotoUrl').value
+          bio: bioInput.value
         })
       });
       const token = getToken();

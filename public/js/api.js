@@ -132,18 +132,24 @@ export function renderNavbar(activePage) {
   mount.innerHTML = `
     <header class="topbar">
       <div class="topbar-inner">
-        <a href="/index.html" class="brand">
+        <a href="/index.html" class="brand" aria-label="CommunityLib home">
           <span class="brand-mark" aria-hidden="true">CL</span>
-          <span>
-            <span class="brand-title">CommunityLib</span>
-            <span class="brand-sub">Digital Public Library &amp; Book Exchange</span>
-          </span>
         </a>
 
-        <nav class="nav-links" aria-label="Main navigation">
+        <button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-controls="mainNav" aria-expanded="false">
+          <span>Menu</span>
+          <span class="menu-toggle-lines" aria-hidden="true"><i></i><i></i></span>
+        </button>
+
+        <nav id="mainNav" class="nav-links" aria-label="Main navigation">
           <a href="/index.html" class="nav-link ${activePage === 'catalog' ? 'active' : ''}">Catalog</a>
           <a href="/add-book.html" class="nav-link ${activePage === 'add-book' ? 'active' : ''}">Donate / List Book</a>
           <a href="/my-books.html" class="nav-link ${activePage === 'my-books' ? 'active' : ''}">My Activity</a>
+          ${
+            user
+              ? `<a href="/profile.html" class="nav-link ${activePage === 'profile' ? 'active' : ''}">Profile</a>`
+              : ''
+          }
           ${
             isLibrarian
               ? `<a href="/admin.html" class="nav-link ${activePage === 'admin' ? 'active' : ''}">Librarian Dashboard</a>`
@@ -159,7 +165,6 @@ export function renderNavbar(activePage) {
                 <span class="role-badge ${isLibrarian ? 'role-librarian' : 'role-member'}">
                   ${escapeHtml(user.role)}
                 </span>
-                <a href="/profile.html" class="nav-link ${activePage === 'profile' ? 'active' : ''}">Profile</a>
                 <button id="logoutBtn" type="button" class="btn btn-nav-outline">Logout</button>
               `
               : `<a href="/login.html" class="btn btn-nav-outline"><span class="nav-auth-full">Sign In / Register</span><span class="nav-auth-compact">Sign In</span></a>`
@@ -176,6 +181,23 @@ export function renderNavbar(activePage) {
       window.location.href = '/login.html';
     });
   }
+
+  const menuToggle = document.getElementById('mobileMenuToggle');
+  const mainNav = document.getElementById('mainNav');
+  menuToggle.addEventListener('click', () => {
+    const expanded = menuToggle.getAttribute('aria-expanded') === 'true';
+    menuToggle.setAttribute('aria-expanded', String(!expanded));
+    mainNav.classList.toggle('is-open', !expanded);
+    menuToggle.querySelector('span').textContent = expanded ? 'Menu' : 'Close';
+  });
+
+  mainNav.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      menuToggle.setAttribute('aria-expanded', 'false');
+      mainNav.classList.remove('is-open');
+      menuToggle.querySelector('span').textContent = 'Menu';
+    });
+  });
 
   const themeToggle = document.getElementById('themeToggle');
   const themeModes = ['system', 'dark', 'light'];

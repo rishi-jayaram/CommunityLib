@@ -15,7 +15,7 @@
   <title>Librarian Dashboard — CommunityLib</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
@@ -24,15 +24,11 @@
 
   <main class="container-page">
     <section id="pageHero" class="wa-page-hero rb-reveal">
-      <span class="wa-eyebrow">Librarian governance</span>
       <h1 class="wa-h2 mt-3 gradient-text">Dashboard</h1>
-      <p>Live community circulation KPIs, immutable audit logs, and CSV export.</p>
-      <div class="wa-gradient-bar" aria-hidden="true"></div>
     </section>
 
     <section class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <span class="text-sm" style="color:var(--muted)">A clear view of every book, loan, and audit event.</span>
-      <button id="exportCsvBtn" type="button" class="btn btn-primary">⬇ Export Transactions CSV</button>
+      <button id="exportCsvBtn" type="button" class="btn btn-primary">Export Transactions CSV</button>
     </section>
 
     <div id="adminAlert" class="alert hidden"></div>

@@ -12,9 +12,9 @@
 
   <main class="container-page">
     <!-- Hero / Header -->
-    <section class="card p-5 mb-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <section class="card card-hero rb-reveal p-5 mb-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold text-slate-900">Community Book Catalog</h1>
+        <h1 class="text-2xl font-bold gradient-text">Community Book Catalog</h1>
         <p class="text-sm text-slate-600 mt-1">
           Browse books donated, lent, or offered for exchange across your neighborhood.
         </p>
@@ -63,9 +63,10 @@
 
     <!-- Books Grid -->
     <section id="booksGrid" class="book-grid"></section>
-    <p id="emptyState" class="text-center text-slate-500 py-10 hidden">
-      No books match your current search or filter criteria.
-    </p>
+    <div id="emptyState" class="text-center text-slate-500 py-10 hidden">
+      <p>No books match your current search or filter criteria.</p>
+      <button id="clearFiltersBtn" type="button" class="btn btn-secondary mt-3 text-xs">Clear Filters</button>
+    </div>
   </main>
 
   <!-- Request Modal -->
@@ -117,6 +118,7 @@
     CommunityLib • VTU 2025 Scheme (1BCP308) — Digital Public Library &amp; Book Exchange System • SDG 4
   </footer>
 
+  <script type="module" src="/js/effects.js"></script>
   <script type="module" src="/js/catalog.js"></script>
 </body>
 </html>

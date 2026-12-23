@@ -135,7 +135,7 @@ export function renderNavbar(activePage) {
         <a href="/index.html" class="brand">
           <span style="font-size:1.5rem">📚</span>
           <span>
-            CommunityLib
+            <span class="brand-title">CommunityLib</span>
             <span class="brand-sub">Digital Public Library &amp; Book Exchange</span>
           </span>
         </a>

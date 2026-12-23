@@ -29,7 +29,7 @@ app.use(
         scriptSrc: ["'self'", 'https://cdn.tailwindcss.com'],
         styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-        imgSrc: ["'self'", 'data:']
+        imgSrc: ["'self'", 'https:', 'data:']
       }
     }
   })
@@ -61,6 +61,8 @@ function sanitizeUser(userRow) {
     email: userRow.email,
     role: userRow.role,
     neighborhood: userRow.neighborhood,
+    bio: userRow.bio || '',
+    profile_photo_url: userRow.profile_photo_url || '',
     created_at: userRow.created_at
   };
 }
@@ -128,7 +130,7 @@ app.post('/api/auth/register', authLimiter, async (req, res) => {
   );
 
   const user = await db.get(
-    'SELECT id, name, email, role, neighborhood, created_at FROM users WHERE id = ?',
+    'SELECT id, name, email, role, neighborhood, bio, profile_photo_url, created_at FROM users WHERE id = ?',
     [result.lastInsertRowid]
   );
 
@@ -163,6 +165,75 @@ app.post('/api/auth/login', authLimiter, async (req, res) => {
 
 app.get('/api/auth/me', requireAuth, (req, res) => {
   return res.json({ user: req.user });
+});
+
+app.put('/api/auth/profile', requireAuth, async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const neighborhood = typeof req.body?.neighborhood === 'string' ? req.body.neighborhood.trim() : '';
+  const bio = typeof req.body?.bio === 'string' ? req.body.bio.trim() : '';
+  const photoUrl = typeof req.body?.profile_photo_url === 'string' ? req.body.profile_photo_url.trim() : '';
+
+  if (name.length < 2 || name.length > 100) {
+    return res.status(400).json({ error: 'Name must be between 2 and 100 characters' });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ error: 'Enter a valid email address' });
+  }
+  if (neighborhood.length > 120 || bio.length > 500) {
+    return res.status(400).json({ error: 'Neighborhood must be 120 characters or less and bio 500 characters or less' });
+  }
+  if (photoUrl) {
+    try {
+      const parsed = new URL(photoUrl);
+      if (!['http:', 'https:'].includes(parsed.protocol) || photoUrl.length > 2048) throw new Error('invalid');
+    } catch {
+      return res.status(400).json({ error: 'Profile photo must be a valid HTTP or HTTPS image URL' });
+    }
+  }
+
+  const duplicate = await db.get('SELECT id FROM users WHERE email = ? AND id <> ?', [email, req.user.id]);
+  if (duplicate) return res.status(409).json({ error: 'That email address is already used by another account' });
+
+  try {
+    await db.run(
+      `UPDATE users
+       SET name = ?, email = ?, neighborhood = ?, bio = ?, profile_photo_url = ?
+       WHERE id = ?`,
+      [name, email, neighborhood || null, bio || null, photoUrl || null, req.user.id]
+    );
+  } catch (err) {
+    if (err.code === '23505' || /unique constraint/i.test(err.message || '')) {
+      return res.status(409).json({ error: 'That email address is already used by another account' });
+    }
+    throw err;
+  }
+
+  const user = await db.get(
+    'SELECT id, name, email, role, neighborhood, bio, profile_photo_url, created_at FROM users WHERE id = ?',
+    [req.user.id]
+  );
+  await writeAudit(user.id, 'USER_PROFILE_UPDATED', 'user', user.id, 'Member updated profile details.');
+  return res.json({ user: sanitizeUser(user) });
+});
+
+app.put('/api/auth/password', requireAuth, authLimiter, async (req, res) => {
+  const currentPassword = typeof req.body?.current_password === 'string' ? req.body.current_password : '';
+  const newPassword = typeof req.body?.new_password === 'string' ? req.body.new_password : '';
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ error: 'Current and new passwords are required' });
+  }
+  if (newPassword.length < 8 || newPassword.length > 128) {
+    return res.status(400).json({ error: 'New password must be between 8 and 128 characters' });
+  }
+
+  const user = await db.get('SELECT password_hash FROM users WHERE id = ?', [req.user.id]);
+  if (!user || !bcrypt.compareSync(currentPassword, user.password_hash)) {
+    return res.status(400).json({ error: 'Current password is incorrect' });
+  }
+  await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [bcrypt.hashSync(newPassword, 10), req.user.id]);
+  await writeAudit(req.user.id, 'USER_PASSWORD_CHANGED', 'user', req.user.id, 'Member changed account password.');
+  return res.json({ message: 'Password updated successfully' });
 });
 
 // =======================

@@ -159,6 +159,7 @@ export function renderNavbar(activePage) {
                 <span class="role-badge ${isLibrarian ? 'role-librarian' : 'role-member'}">
                   ${escapeHtml(user.role)}
                 </span>
+                <a href="/profile.html" class="nav-link ${activePage === 'profile' ? 'active' : ''}">Profile</a>
                 <button id="logoutBtn" type="button" class="btn btn-nav-outline">Logout</button>
               `
               : `<a href="/login.html" class="btn btn-nav-outline"><span class="nav-auth-full">Sign In / Register</span><span class="nav-auth-compact">Sign In</span></a>`

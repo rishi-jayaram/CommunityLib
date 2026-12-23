@@ -152,6 +152,10 @@ export function renderNavbar(activePage) {
         </nav>
 
         <div class="nav-user">
+          <button id="themeToggle" type="button" class="theme-toggle" aria-label="Color theme: Device" title="Color theme: Device">
+            <span class="theme-toggle-icon" aria-hidden="true">◐</span>
+            <span class="theme-toggle-label">Device</span>
+          </button>
           ${
             user
               ? `
@@ -161,7 +165,7 @@ export function renderNavbar(activePage) {
                 </span>
                 <button id="logoutBtn" type="button" class="btn btn-nav-outline">Logout</button>
               `
-              : `<a href="/login.html" class="btn btn-nav-outline">Sign In / Register</a>`
+              : `<a href="/login.html" class="btn btn-nav-outline"><span class="nav-auth-full">Sign In / Register</span><span class="nav-auth-compact">Sign In</span></a>`
           }
         </div>
       </div>
@@ -175,4 +179,42 @@ export function renderNavbar(activePage) {
       window.location.href = '/login.html';
     });
   }
+
+  const themeToggle = document.getElementById('themeToggle');
+  const themeModes = ['system', 'dark', 'light'];
+  const themeLabels = { system: 'Device', dark: 'Dark', light: 'Light' };
+  const themeIcons = { system: '◐', dark: '☾', light: '☀' };
+
+  function applyTheme(preference) {
+    const normalized = themeModes.includes(preference) ? preference : 'system';
+    const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
+    const resolved = normalized === 'system' ? (systemDark ? 'dark' : 'light') : normalized;
+    document.documentElement.dataset.themePreference = normalized;
+    document.documentElement.dataset.theme = resolved;
+    const label = themeLabels[normalized];
+    themeToggle.querySelector('.theme-toggle-icon').textContent = themeIcons[normalized];
+    themeToggle.querySelector('.theme-toggle-label').textContent = label;
+    themeToggle.setAttribute('aria-label', `Color theme: ${label}. Activate to change.`);
+    themeToggle.title = `Color theme: ${label}`;
+  }
+
+  let currentPreference = 'system';
+  try {
+    currentPreference = localStorage.getItem('communitylib_theme') || 'system';
+  } catch {}
+  applyTheme(currentPreference);
+
+  themeToggle.addEventListener('click', () => {
+    const current = themeModes.includes(currentPreference) ? currentPreference : 'system';
+    currentPreference = themeModes[(themeModes.indexOf(current) + 1) % themeModes.length];
+    try {
+      localStorage.setItem('communitylib_theme', currentPreference);
+    } catch {}
+    applyTheme(currentPreference);
+  });
+
+  const systemTheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+  systemTheme?.addEventListener?.('change', () => {
+    if (currentPreference === 'system') applyTheme('system');
+  });
 }
